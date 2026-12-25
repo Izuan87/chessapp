@@ -1023,27 +1023,25 @@ function getMoves(piece,pr,pc,stars,obstacles){
   return moves;
 }
 
-function isSolvable(piece,startPos,stars,obstacles){
-  if(stars.length===0)return true;
-  const enc=(r,c)=>r*8+c;
-  const encS=(arr)=>arr.map(s=>enc(s[0],s[1])).sort((a,b)=>a-b).join('|');
-  const initKey=enc(startPos[0],startPos[1])+':'+encS(stars);
-  const queue=[[startPos,stars]];
-  const visited=new Set([initKey]);
-  let head=0;
-  while(head<queue.length){
-    if(head>60000)return false;
-    const[pos,rem]=queue[head++];
-    for(const mv of getMoves(piece,pos[0],pos[1],rem,obstacles)){
-      const cap=rem.some(s=>s[0]===mv[0]&&s[1]===mv[1]);
-      const newRem=cap?rem.filter(s=>!(s[0]===mv[0]&&s[1]===mv[1])):rem;
-      if(newRem.length===0)return true;
-      const key=enc(mv[0],mv[1])+':'+encS(newRem);
-      if(!visited.has(key)){visited.add(key);queue.push([mv,newRem]);}
+// Fewest moves needed to collect every star, or 0 when it cannot be done within `limit` moves.
+function movesNeeded(piece,startPos,stars,obstacles,limit){
+  const key=(p,rem)=>p.join()+':'+rem.map(s=>s.join()).sort().join('|');
+  let level=[[startPos,stars]];const seen=new Set([key(startPos,stars)]);
+  for(let n=1;n<=limit;n++){
+    const next=[];
+    for(const[pos,rem]of level)for(const mv of getMoves(piece,pos[0],pos[1],rem,obstacles)){
+      const left=rem.filter(s=>s[0]!==mv[0]||s[1]!==mv[1]);
+      if(!left.length)return n;
+      const k=key(mv,left);
+      if(!seen.has(k)){seen.add(k);next.push([mv,left]);}
     }
+    level=next;
   }
-  return false;
+  return 0;
 }
+// Every puzzle can be solved within this many moves: 1, 1, 2, 2, 2 for the first five, then one more
+// move for each level up to 7.
+function moveLimit(puzzleNum,difficulty){return difficulty<=1?(puzzleNum<=2?1:2):Math.min(7,difficulty+1);}
 
 // The first move of the shortest way to collect every star, or null when it cannot be done from here.
 function nextBestMove(piece,startPos,stars,obstacles){
@@ -1062,14 +1060,13 @@ function nextBestMove(piece,startPos,stars,obstacles){
 }
 
 function generatePuzzle(pieceId,difficulty,puzzleNum,pieceIdx){
-  // Seed mixes puzzle number + time so every call is unique
-  const now=Date.now();
-  const seed=((puzzleNum*73856093)^(pieceIdx*19349663)^(difficulty*83492791)^(now*2654435761))>>>0;
+  const seed=Math.floor(Math.random()*4294967296);
   const rand=makeRng(seed);
   const ri=()=>Math.floor(rand()*8);
+  const limit=moveLimit(puzzleNum,difficulty);
   const nStars=difficulty<=2?1:difficulty<=4?(rand()<.5?1:2):(rand()<.3?1:rand()<.65?2:3);
   const nObs=difficulty<=1?0:difficulty<=3?(rand()<.55?1:2):(rand()<.3?1:rand()<.6?2:3);
-  for(let attempt=0;attempt<300;attempt++){
+  for(let attempt=0;attempt<1500;attempt++){
     let pr,pc;
     if(pieceId==='pawn'){pr=3+Math.floor(rand()*4);pc=Math.floor(rand()*8);}
     else{pr=Math.floor(rand()*8);pc=Math.floor(rand()*8);}
@@ -1085,7 +1082,7 @@ function generatePuzzle(pieceId,difficulty,puzzleNum,pieceIdx){
       const or=ri(),oc=ri(),k=or*8+oc;
       if(!occupied.has(k)){obstacles.push([or,oc]);occupied.add(k);}
     }
-    if(isSolvable(pieceId,[pr,pc],stars,obstacles)){
+    if(movesNeeded(pieceId,[pr,pc],stars,obstacles,limit)){
       const obsPieces=obstacles.map(()=>BLACK_PIECES[Math.floor(rand()*BLACK_PIECES.length)]);
       return{pos:[pr,pc],stars,obstacles,obsPieces};
     }
@@ -1105,7 +1102,7 @@ function fallbackPuzzle(id,rand){
   const b=safe[id];
   if(rand){const dr=Math.floor(rand()*3)-1,dc=Math.floor(rand()*3)-1;const moved=[Math.max(0,Math.min(7,b.pos[0]+dr)),Math.max(0,Math.min(7,b.pos[1]+dc))];
     // Only shift the start when the star can still be reached and is not already under the piece.
-    if(!b.stars.some(s=>s[0]===moved[0]&&s[1]===moved[1])&&isSolvable(id,moved,b.stars,b.obstacles))b.pos=moved;}
+    if(!b.stars.some(s=>s[0]===moved[0]&&s[1]===moved[1])&&movesNeeded(id,moved,b.stars,b.obstacles,1))b.pos=moved;}
   return b;
 }
 
@@ -1988,7 +1985,7 @@ const G={
   },
   replayPuzzle(){
     // Replay same puzzle (re-generate with same difficulty)
-    const puz=generatePuzzle(S.pieceId,S.difficulty,S.puzzleNum+1000,S.pieceIdx);
+    const puz=generatePuzzle(S.pieceId,S.difficulty,S.puzzleNum,S.pieceIdx);
     S.pos=[...puz.pos];S.stars=puz.stars.map(s=>[...s]);
     S.obstacles=puz.obstacles.map(o=>[...o]);S.obsPieces=[...puz.obsPieces];
     S.sel=false;S.moves=[];S.fails=0;S.lives=3;S.active=true;S.collecting=new Set();S._puzzleStars=S.stars.length;
