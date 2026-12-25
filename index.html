@@ -30,6 +30,9 @@ body.auth-locked #main-area{display:none}
 }
 .login-logo{margin-bottom:4px}
 .logo-lockup{position:relative;display:inline-block;margin-top:38px}
+/* The "l" in Cilik is a queen; the real letter stays in the text for screen readers and copying */
+.logo-l{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.logo-queen{display:inline-block;height:.96em;width:auto;vertical-align:-.06em;margin:0 .045em;overflow:visible}
 .logo-kids-text{
   position:absolute;
   top:-34px;left:50%;
@@ -110,7 +113,8 @@ body.auth-ready .logout-btn{display:inline-block}
   cursor:pointer;display:flex;align-items:center;gap:4px;letter-spacing:.4px;
   text-shadow:0 1px 4px rgba(0,0,0,.18);
 }
-#topnav-logo .nav-c2{color:#fff}
+#topnav-logo .nav-c2{color:#fff;position:relative;white-space:nowrap}
+#topnav-logo .logo-queen{filter:drop-shadow(0 1px 2px rgba(0,0,0,.18))}
 #topnav-logo.hidden{display:none}
 #topnav-right{display:flex;gap:10px;align-items:center}
 .nav-home-icon{display:block;width:16px;height:16px}
@@ -411,7 +415,7 @@ body.auth-ready .logout-btn{display:inline-block}
   <div class="login-shell">
     <div class="login-logo">
       <div class="logo-lockup">
-        <div class="logo-kids-text"><span class="logo-c1">Catur</span><span class="logo-c2"> Cilik</span></div>
+        <div class="logo-kids-text"><span class="logo-c1">Catur</span><span class="logo-c2"> Ci<span class="logo-l">l</span><svg class="logo-queen" viewBox="0 0 26 44" aria-hidden="true" focusable="false" fill="currentColor"><circle cx="13" cy="3.6" r="3.2"/><circle cx="3.2" cy="8" r="2.6"/><circle cx="22.8" cy="8" r="2.6"/><path d="M3.2 9.5 8.2 13.5 13 6.5l4.8 7 5-4-3.3 11.7h-13z"/><rect x="5.6" y="22.6" width="14.8" height="3" rx="1.5"/><path d="M8.6 27h8.8c.2 4.600 1.500 7.600 3.800 10H4.800c2.300-2.400 3.600-5.400 3.800-10z"/><rect x="2" y="38.200" width="22" height="5.300" rx="2.200"/></svg>ik</span></div>
         <img src="img/SuperRook.png" alt="Catur Cilik mascot">
       </div>
     </div>
@@ -439,7 +443,7 @@ body.auth-ready .logout-btn{display:inline-block}
 
 <!-- TOP NAV -->
 <div id="topnav">
-  <div id="topnav-logo" onclick="G.goHome()">Catur <span class="nav-c2">Cilik</span></div>
+  <div id="topnav-logo" onclick="G.goHome()"><span>Catur</span> <span class="nav-c2">Ci<span class="logo-l">l</span><svg class="logo-queen" viewBox="0 0 26 44" aria-hidden="true" focusable="false" fill="currentColor"><circle cx="13" cy="3.6" r="3.2"/><circle cx="3.2" cy="8" r="2.6"/><circle cx="22.8" cy="8" r="2.6"/><path d="M3.2 9.5 8.2 13.5 13 6.5l4.8 7 5-4-3.3 11.7h-13z"/><rect x="5.6" y="22.6" width="14.8" height="3" rx="1.5"/><path d="M8.6 27h8.8c.2 4.600 1.500 7.600 3.800 10H4.800c2.300-2.400 3.600-5.400 3.800-10z"/><rect x="2" y="38.200" width="22" height="5.300" rx="2.200"/></svg>ik</span></div>
   <div id="topnav-right">
     <button class="nav-btn" id="btn-nav-home" onclick="G.goHome()" aria-label="Home" data-tip="Home"><svg class="nav-home-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.8V21h14V9.8"></path><path d="M10 21v-6h4v6"></path></svg></button>
     <button class="nav-btn logout-btn" id="btn-logout" type="button" onclick="askLogout()" aria-label="Logout" data-tip="Logout"><svg class="nav-home-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="M16 17l5-5-5-5"></path><path d="M21 12H9"></path></svg></button>
@@ -879,7 +883,7 @@ function homeIconMarkup(){
 }
 
 function topnavBrandMarkup(){
-  return 'Catur <span class="nav-c2">Cilik</span>';
+  return '<span>Catur</span> <span class="nav-c2">Ci<span class="logo-l">l</span><svg class="logo-queen" viewBox="0 0 26 44" aria-hidden="true" focusable="false" fill="currentColor"><circle cx="13" cy="3.6" r="3.2"/><circle cx="3.2" cy="8" r="2.6"/><circle cx="22.8" cy="8" r="2.6"/><path d="M3.2 9.5 8.2 13.5 13 6.5l4.8 7 5-4-3.3 11.7h-13z"/><rect x="5.6" y="22.6" width="14.8" height="3" rx="1.5"/><path d="M8.6 27h8.8c.2 4.600 1.500 7.600 3.800 10H4.800c2.300-2.400 3.600-5.400 3.800-10z"/><rect x="2" y="38.200" width="22" height="5.300" rx="2.200"/></svg>ik</span>';
 }
 
 function syncTopnavBrand(){
