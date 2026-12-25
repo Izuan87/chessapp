@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Catur Cilik!</title>
+<title>Catur Cilik</title>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
@@ -41,8 +41,6 @@ body.auth-locked #main-area{display:none}
   letter-spacing:.5px;
   filter:drop-shadow(0 2px 0 rgba(0,0,0,.12));
 }
-.logo-kids-text::before{content:'★ ';font-size:1rem;color:#f0a500;vertical-align:middle}
-.logo-kids-text::after{content:' ★';font-size:1rem;color:#2b9fd8;vertical-align:middle}
 .logo-c1{color:#2b9fd8}
 .logo-c2{color:#f0a500}
 .login-logo img{width:86px;height:86px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.18))}
@@ -112,16 +110,10 @@ body.auth-ready .logout-btn{display:inline-block}
   cursor:pointer;display:flex;align-items:center;gap:4px;letter-spacing:.4px;
   text-shadow:0 1px 4px rgba(0,0,0,.18);
 }
-#topnav-logo .nav-star{color:#fff;font-size:.9rem;line-height:1}
 #topnav-logo .nav-c2{color:#fff}
 #topnav-logo.hidden{display:none}
 #topnav-right{display:flex;gap:10px;align-items:center}
 .nav-home-icon{display:block;width:16px;height:16px}
-#lang-switch{
-  display:flex;align-items:center;gap:4px;padding:3px;
-  background:rgba(8,67,101,.3);border:1px solid rgba(255,255,255,.3);
-  border-radius:999px;box-shadow:inset 0 1px 2px rgba(0,0,0,.2);
-}
 .nav-btn{
   background:none;border:1px solid rgba(255,255,255,.5);color:#fff;
   padding:5px 14px;border-radius:4px;font-size:.78rem;font-weight:600;
@@ -129,28 +121,28 @@ body.auth-ready .logout-btn{display:inline-block}
 }
 .nav-btn:hover{background:rgba(255,255,255,.15)}
 .nav-btn.active{background:rgba(255,255,255,.2)}
-.lang-btn{
-  display:inline-flex;align-items:center;justify-content:center;gap:6px;
-  min-width:68px;padding:6px 16px;
-  border-radius:9999px;border:1px solid transparent;
-  color:rgba(255,255,255,.95);font-size:.78rem;font-weight:600;line-height:1;
-  letter-spacing:.35px;background:transparent;
-  overflow:hidden;
-  transition:transform .15s,background .15s,border-color .15s,color .15s,box-shadow .15s;
+/* Own tooltip under the icon buttons: shows at once, unlike the browser's built-in one */
+#topnav{position:relative;z-index:60}
+.nav-btn[data-tip]{position:relative}
+.nav-btn[data-tip]::after{
+  content:attr(data-tip);position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);
+  padding:6px 10px;border-radius:6px;background:#17384d;color:#fff;
+  font-family:'Nunito','Segoe UI',sans-serif;font-size:.8rem;font-weight:700;line-height:1;white-space:nowrap;
+  box-shadow:0 3px 10px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .12s;
 }
-.lang-btn .lang-text{text-transform:uppercase}
-.lang-btn:hover{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.28);transform:translateY(-1px)}
-.lang-btn:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(255,255,255,.32)}
-.lang-btn.active{
-  background:linear-gradient(180deg,#ffffff 0%,#ecf7ff 100%);
-  color:#1a86bb;border-color:rgba(255,255,255,.95);
-  box-shadow:0 2px 9px rgba(8,67,101,.35),inset 0 1px 0 rgba(255,255,255,.9);
-}
-
+.nav-btn[data-tip]:focus-visible::after{opacity:1}
+/* Last button: keep its tooltip inside the screen */
+#btn-lang::after{left:auto;right:0;transform:none}
+@media (hover:hover){.nav-btn[data-tip]:hover::after{opacity:1}}
 @media (max-width:640px){
   #topnav-right{gap:8px}
-  #lang-switch{gap:3px;padding:2px}
-  .lang-btn{padding:5px 12px}
+}
+/* Phones: keep the whole top bar on screen */
+@media (max-width:480px){
+  #topnav{padding:0 10px}
+  #topnav-logo{font-size:1.2rem;white-space:nowrap}
+  #topnav-right{gap:6px}
+  .nav-btn{padding:5px 9px}
 }
 
 /* ── HERO BANNER ── */
@@ -179,17 +171,29 @@ body.auth-ready .logout-btn{display:inline-block}
 #btn-dashboard-top:hover{background:#e09500;transform:translateY(-1px)}
 
 /* ── RESULT BANNER ── */
-#result-banner{
-  position:fixed;inset:0;display:none;align-items:center;justify-content:center;
-  padding:18px;z-index:250;background:rgba(0,0,0,.28);backdrop-filter:blur(6px);
-}
+/* Super Rook talks to the player here, above the board. #feedback always keeps its space and
+   the talk covers only the instruction line, so the board never moves or gets covered. */
+#feedback{position:relative;width:100%;min-height:76px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+#result-banner{position:absolute;inset:2px 0;display:none;align-items:center;justify-content:center;pointer-events:none}
 #result-banner.show{display:flex}
-.rb-inner{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 20px;text-align:center;gap:5px;min-width:min(92vw,320px);max-width:420px;border-radius:16px;box-shadow:0 16px 50px rgba(0,0,0,.35);animation:popIn .28s cubic-bezier(.34,1.56,.64,1)}
-.rb-title{font-weight:800;font-size:1rem;line-height:1.3;color:#fff;letter-spacing:.2px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
-.rb-title .toast-logo{width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 2px 8px rgba(0,0,0,.25))}
-.rb-sub{font-size:.75rem;color:rgba(255,255,255,.82);line-height:1.2}
-.rb-win .rb-inner{background:linear-gradient(90deg,#27ae60,#1e8449)}
-.rb-fail .rb-inner{background:linear-gradient(90deg,#c0392b,#922b21)}
+#feedback:has(#result-banner.show) #instruction{visibility:hidden}
+.rook-talk{display:flex;align-items:center;gap:14px;max-width:100%}
+.rook-talk img{width:68px;height:68px;object-fit:contain;flex-shrink:0;filter:drop-shadow(0 3px 5px rgba(0,0,0,.25))}
+.rook-bubble{position:relative;padding:9px 16px;border-radius:16px;background:#fff;border:3px solid #2b9fd8;box-shadow:0 3px 10px rgba(0,0,0,.14);text-align:left;animation:popIn .28s cubic-bezier(.34,1.56,.64,1)}
+.rook-bubble::before{content:'';position:absolute;left:-9px;top:50%;width:13px;height:13px;margin-top:-8px;background:#fff;border-left:3px solid #2b9fd8;border-bottom:3px solid #2b9fd8;transform:rotate(45deg);border-radius:0 0 0 3px}
+.rook-line{font-family:'Fredoka One',cursive;font-size:1.05rem;line-height:1.15;color:#1a86bb}
+.rook-sub{margin-top:3px;font-size:.78rem;font-weight:700;line-height:1.15;color:#555}
+.rb-win .rook-bubble,.rb-win .rook-bubble::before{border-color:#27ae60}.rb-win .rook-line{color:#1e8449}
+.rb-fail .rook-bubble,.rb-fail .rook-bubble::before{border-color:#f0a500}.rb-fail .rook-line{color:#a35f00}
+.rb-win .rook-talk img{animation:rook-jump .5s ease-in-out 3}
+.rb-fail .rook-talk img{animation:rook-nod .7s ease-in-out 2}
+@keyframes rook-jump{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px) rotate(-5deg)}}
+@keyframes rook-nod{0%,100%{transform:rotate(0)}30%{transform:rotate(-8deg)}70%{transform:rotate(8deg)}}
+@media (prefers-reduced-motion:reduce){.rook-talk img,.rook-bubble{animation:none!important}}
+@media (max-width:480px){.rook-talk{gap:12px}.rook-talk img{width:58px;height:58px}.rook-bubble{padding:7px 12px}.rook-line{font-size:.95rem}.rook-sub{font-size:.74rem}}
+/* Short screens: give the room to the board while playing */
+@media (max-height:700px){body:has(#game-area.active) #hero-icon{display:none}}
+@media (max-height:480px){body:has(#game-area.active) #hero-title,body:has(#game-area.active) #hero-sub{display:none}}
 .stars-earned{letter-spacing:2px;font-size:1.05rem}
 
 /* ── MAIN CONTENT AREA ── */
@@ -232,6 +236,15 @@ body.auth-ready .logout-btn{display:inline-block}
 
 /* ── HOME CARDS GRID ── */
 #home-area{flex:1;overflow-y:auto;padding:10px 0 8px;display:none}
+/* Own scroll bar: Macs and phones hide the built-in one, so hide that and draw ours (see ScrollBar) */
+#home-area{scrollbar-width:none;-ms-overflow-style:none}
+#home-area::-webkit-scrollbar{display:none}
+/* Home fills the whole width, so the wheel and touch scroll from the empty sides too; cards keep their width */
+#main-area:has(#home-area.active){max-width:none;padding-left:0;padding-right:0}
+#main-area:has(#home-area.active) #home-area{padding-left:max(12px,calc(50% - 438px));padding-right:max(12px,calc(50% - 438px))}
+#scroll-bar{position:fixed;right:2px;width:16px;z-index:50;opacity:0;pointer-events:none;transition:opacity .4s;touch-action:none;cursor:pointer}
+#scroll-bar::after{content:'';position:absolute;top:0;bottom:0;right:3px;width:8px;border-radius:8px;background:#5f7f99}
+#scroll-bar.show{opacity:1;pointer-events:auto;transition:none}
 #home-area.active{display:block}
 #home-badge{font-size:.75rem;color:#555;text-align:center;font-weight:700;padding:2px 0 6px}
 .hb-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -261,6 +274,16 @@ body.auth-ready .logout-btn{display:inline-block}
 }
 .hb-card-badge.soon{background:#e0e0e0;color:#999}
 .hb-card-badge.new{background:#27ae60}
+/* Small question pop-ups: logout and language */
+.panel-ask{max-width:320px;border-radius:16px;padding:24px 22px}
+.panel-ask img{width:72px;height:72px;object-fit:contain;mix-blend-mode:multiply}
+.panel.panel-ask h2{font-size:1.25rem;line-height:1.3;margin:8px 0 18px;text-wrap:balance}
+.ask-actions{display:flex;gap:12px}
+.ask-actions button{flex:1;min-width:max-content;padding:0 8px;min-height:46px;border:0;border-radius:23px;font-family:'Nunito','Segoe UI',sans-serif;font-weight:800;font-size:1rem;cursor:pointer}
+.ask-main,.ask-actions button.active{background:#2b9fd8;color:#fff}
+.ask-plain{background:#e8edf2;color:#555}
+.ask-actions button:hover{filter:brightness(.95)}
+.ask-actions button:focus-visible{outline:3px solid #f0a500;outline-offset:2px}
 /* Mate in 1 */
 .cell.m1-last{background:#f6e27a!important}
 .cell.m1-hint{background:#ffd700!important;box-shadow:inset 0 0 0 3px #f0a500;animation:glow-star .8s ease-in-out infinite}
@@ -302,10 +325,11 @@ body.auth-ready .logout-btn{display:inline-block}
 .fun-fact{font-size:.73rem;color:#888;background:#fffbf0;border-radius:6px;padding:5px 9px;margin-top:4px;border:1px solid #ffe58f}
 
 /* ── DASHBOARD ── */
-.pdash{max-width:400px;padding:16px;text-align:left;max-height:90vh;overflow-y:auto;background:#fff;border-radius:10px}
-.dbhdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;border-bottom:2px solid #f0f0f0;padding-bottom:10px}
+.pdash{max-width:400px;padding:0 16px 16px;text-align:left;max-height:90vh;overflow-y:auto;background:#fff;border-radius:10px}
+/* Title and close button stay in view while the dashboard scrolls */
+.dbhdr{position:sticky;top:0;z-index:5;background:#fff;display:flex;align-items:center;justify-content:space-between;margin:0 -16px 12px;border-bottom:2px solid #f0f0f0;padding:10px 12px 8px 16px}
 .dbhdr h2{font-family:'Fredoka One',cursive;font-size:1.3rem;color:#1a86bb;margin:0}
-.dbx{background:#f0f0f0;border:none;color:#555;width:28px;height:28px;border-radius:50%;font-size:.85rem;cursor:pointer}
+.dbx{background:#f0f0f0;border:none;color:#555;width:40px;height:40px;flex-shrink:0;border-radius:50%;font-size:1rem;cursor:pointer}
 .dbx:hover{background:#e0e0e0}
 .mshow{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#e3f4fd,#c8e8f8);border:1px solid #b8d9ef;border-radius:10px;padding:12px;margin-bottom:10px}
 .mbig{font-size:2.8rem;line-height:1}
@@ -347,15 +371,6 @@ body.auth-ready .logout-btn{display:inline-block}
 .ms-close-btn{font-size:1rem;padding:10px 28px}
 .ms-spark{position:absolute;border-radius:2px;animation:ms-fly 1.2s ease-out forwards}
 @keyframes ms-fly{0%{transform:translate(0,0) rotate(0deg);opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--dr));opacity:0}}
-#medal-bar{width:100%;background:#f7f9fc;border:1px solid #e0e8f0;border-radius:8px;padding:7px 12px;margin-top:4px;flex-shrink:0;display:none}
-#game-area.active #medal-bar{display:block}
-#medal-bar-inner{display:flex;align-items:center;gap:10px}
-.mb-icon{font-size:1.3rem;flex-shrink:0}.mb-info{flex:1;min-width:0}
-.mb-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
-.mb-name{font-weight:800;font-size:.72rem;color:#1a86bb}.mb-count{font-size:.68rem;color:#888}
-.mb-track{height:6px;background:#e0e8f0;border-radius:6px;overflow:hidden}
-.mb-fill{height:100%;border-radius:6px;transition:width .6s}
-.mb-next{font-size:.65rem;color:#888;white-space:nowrap;flex-shrink:0}
 /* ── CONFETTI ── */
 .confetti-piece{position:fixed;z-index:300;width:9px;height:9px;border-radius:2px;animation:confettifall linear forwards;pointer-events:none}
 @keyframes confettifall{0%{transform:translateY(-20px) rotate(0deg);opacity:1}100%{transform:translateY(110vh) rotate(720deg);opacity:0}}
@@ -371,7 +386,7 @@ body.auth-ready .logout-btn{display:inline-block}
   <div class="login-shell">
     <div class="login-logo">
       <div class="logo-lockup">
-        <div class="logo-kids-text"><span class="logo-c1">Catur</span><span class="logo-c2"> Cilik!</span></div>
+        <div class="logo-kids-text"><span class="logo-c1">Catur</span><span class="logo-c2"> Cilik</span></div>
         <img src="img/SuperRook.png" alt="Catur Cilik mascot">
       </div>
     </div>
@@ -399,14 +414,11 @@ body.auth-ready .logout-btn{display:inline-block}
 
 <!-- TOP NAV -->
 <div id="topnav">
-  <div id="topnav-logo" onclick="G.goHome()"><span class="nav-star">★</span> Catur <span class="nav-c2">Cilik!</span> <span class="nav-star">★</span></div>
+  <div id="topnav-logo" onclick="G.goHome()">Catur <span class="nav-c2">Cilik</span></div>
   <div id="topnav-right">
-    <button class="nav-btn" id="btn-nav-home" onclick="G.goHome()" aria-label="Home" title="Home"><svg class="nav-home-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.8V21h14V9.8"></path><path d="M10 21v-6h4v6"></path></svg></button>
-    <button class="nav-btn logout-btn" id="btn-logout" type="button" onclick="Auth.logout()">Logout</button>
-        <div id="lang-switch">
-          <button class="nav-btn lang-btn active" id="btn-lang-eng" onclick="setLanguage('ENG')" aria-label="English" title="English"><span class="lang-text">ENG</span></button>
-          <button class="nav-btn lang-btn" id="btn-lang-bm" onclick="setLanguage('BM')" aria-label="Bahasa Melayu" title="Bahasa Melayu"><span class="lang-text">BM</span></button>
-        </div>
+    <button class="nav-btn" id="btn-nav-home" onclick="G.goHome()" aria-label="Home" data-tip="Home"><svg class="nav-home-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.8V21h14V9.8"></path><path d="M10 21v-6h4v6"></path></svg></button>
+    <button class="nav-btn logout-btn" id="btn-logout" type="button" onclick="askLogout()" aria-label="Logout" data-tip="Logout"><svg class="nav-home-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="M16 17l5-5-5-5"></path><path d="M21 12H9"></path></svg></button>
+    <button class="nav-btn" id="btn-lang" type="button" onclick="askLanguage()" aria-label="Language" data-tip="Language"><svg class="nav-home-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18"></path><path d="M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"></path></svg></button>
   </div>
 </div>
 
@@ -417,17 +429,13 @@ body.auth-ready .logout-btn{display:inline-block}
   <div id="hero-sub">Learn every chess piece through fun, unlimited puzzles.</div>
   <div id="hero-hud">
     <span class="hud-pill clickable" id="medal-display" onclick="showCurrentMedalMilestone()" title="View medal details">🥉 Beginner</span>
-    <span class="hud-pill" id="stars-left">&#11088; 0 points</span>
-    <span class="hud-pill" id="steps-left">🚶 0 steps</span>
+    <span class="hud-pill" id="stars-left">&#11088; 0 stars</span>
     <span class="hud-pill" id="lives-display">&#10084; 3</span>
     <span class="hud-pill" id="streak-display" style="display:none"></span>
     <span class="hud-pill" id="score-display" style="display:none">Score: 0</span>
     <button id="btn-dashboard-top" onclick="openDashboard()">&#127942; Dashboard</button>
   </div>
 </div>
-
-<!-- RESULT BANNER -->
-<div id="result-banner"></div>
 
 <!-- MAIN AREA -->
 <div id="main-area">
@@ -443,10 +451,12 @@ body.auth-ready .logout-btn{display:inline-block}
   <!-- GAME BOARD -->
   <div id="game-area">
     <div id="puzzle-label">Select a piece to start!</div>
-    <div id="instruction">Choose a piece card above to play!</div>
+    <div id="feedback">
+      <div id="instruction">Choose a piece card above to play!</div>
+      <div id="result-banner" role="status" aria-live="polite"></div>
+    </div>
     <div id="board-wrap"><div id="board"></div></div>
     <div id="progress-wrap"></div>
-    <div id="medal-bar"><div id="medal-bar-inner"></div></div>
   </div>
 
 </div>
@@ -460,6 +470,30 @@ body.auth-ready .logout-btn{display:inline-block}
     <div id="ms-subtitle"></div>
     <div id="ms-puzzles"></div>
     <button class="btn btn-go ms-close-btn" onclick="closeMilestone()">Awesome! &#127881;</button>
+  </div>
+</div>
+
+<!-- LOGOUT CONFIRM -->
+<div class="overlay" id="sc-logout" role="dialog" aria-modal="true" aria-labelledby="logout-question">
+  <div class="panel panel-ask">
+    <img src="img/SuperRook.png" alt="">
+    <h2 id="logout-question">Are you sure you want to exit?</h2>
+    <div class="ask-actions">
+      <button type="button" class="ask-main" id="btn-logout-no" onclick="closeLogout()">No</button>
+      <button type="button" class="ask-plain" id="btn-logout-yes" onclick="closeLogout();Auth.logout()">Yes</button>
+    </div>
+  </div>
+</div>
+
+<!-- LANGUAGE CHOICE -->
+<div class="overlay" id="sc-lang" role="dialog" aria-modal="true" aria-labelledby="lang-question">
+  <div class="panel panel-ask">
+    <img src="img/SuperRook.png" alt="">
+    <h2 id="lang-question">Choose your language</h2>
+    <div class="ask-actions">
+      <button type="button" class="ask-plain" id="btn-lang-eng" lang="en" onclick="pickLanguage('ENG')">English</button>
+      <button type="button" class="ask-plain" id="btn-lang-bm" lang="ms" onclick="pickLanguage('BM')">Bahasa Melayu</button>
+    </div>
   </div>
 </div>
 
@@ -479,7 +513,7 @@ body.auth-ready .logout-btn{display:inline-block}
 <!-- DASHBOARD -->
 <div class="overlay" id="sc-dashboard">
   <div class="panel pdash">
-    <div class="dbhdr"><h2 id="dashboard-title">&#127942; My Dashboard</h2><button class="dbx" onclick="hide('sc-dashboard')">&#10005;</button></div>
+    <div class="dbhdr"><h2 id="dashboard-title">&#127942; My Dashboard</h2><button class="dbx" type="button" aria-label="Close" onclick="hide('sc-dashboard')">&#10005;</button></div>
     <div id="db-mshow" class="mshow"></div>
     <div id="db-prog" class="pgwrap"></div>
     <div class="srow" id="db-stats"></div>
@@ -673,7 +707,7 @@ const Auth={
 
 const I18N={
   ENG:{
-    navHome:'Home',navDashboard:'Dashboard',topDashboard:'Dashboard',
+    navHome:'Home',navLogout:'Logout',navLang:'Language',langAsk:'Choose your language',logoutAsk:'Are you sure you want to exit?',yes:'Yes',no:'No',navDashboard:'Dashboard',topDashboard:'Dashboard',
     heroHomeTitle:'Let\'s play chess',
     heroHomeSub:'Learn every chess piece through fun, unlimited puzzles.',
     heroPuzzles:'Puzzles',heroUnlimited:'Unlimited challenges!',
@@ -681,13 +715,13 @@ const I18N={
     puzzle:'Puzzle',obstacle:'obstacle',obstacles:'obstacles',
     selectPiece:'Select a piece to start!',choosePiece:'Choose a piece card above to play!',
     gotIt:'Got it!',beginnerModules:'Beginner Modules',advModules:'Intermediate Modules',
-    myDashboard:'My Dashboard',piecesPlayed:'Pieces Played',medalMilestones:'Medal Milestones',
+    myDashboard:'My Dashboard',piecesPlayed:'Stars by Module',medalMilestones:'Medal Milestones',
     goodTry:'Good try!',wellDone:'Well done!',perfect:'Perfect!',
     nextPuzzleIn:'Next puzzle in',oops:'Oops! Don\'t give up!',
-    wrongMoves:'3 wrong moves',newPuzzleIn:'new puzzle in'
+    wrongMoves:'3 wrong moves',newPuzzleIn:'New puzzle in'
   },
   BM:{
-    navHome:'Laman Utama',navDashboard:'Papan Pemuka',topDashboard:'Papan Pemuka',
+    navHome:'Laman Utama',navLogout:'Log Keluar',navLang:'Bahasa',langAsk:'Pilih bahasa anda',logoutAsk:'Anda pasti mahu keluar?',yes:'Ya',no:'Tidak',navDashboard:'Papan Pemuka',topDashboard:'Papan Pemuka',
     heroHomeTitle:'Jom main catur!',
     heroHomeSub:'Belajar setiap buah catur melalui puzzles seronok tanpa had.',
     heroPuzzles:'Puzzles',heroUnlimited:'Cabaran tanpa had!',
@@ -695,10 +729,10 @@ const I18N={
     puzzle:'Puzzles',obstacle:'halangan',obstacles:'halangan',
     selectPiece:'Pilih satu buah untuk mula!',choosePiece:'Pilih kad buah di atas untuk bermain!',
     gotIt:'Faham!',beginnerModules:'Modul Permulaan',advModules:'Modul Pertengahan',
-    myDashboard:'Papan Pemuka Saya',piecesPlayed:'Buah Dimainkan',medalMilestones:'Pencapaian Pingat',
+    myDashboard:'Papan Pemuka Saya',piecesPlayed:'Bintang Setiap Modul',medalMilestones:'Pencapaian Pingat',
     goodTry:'Cuba lagi!',wellDone:'Syabas!',perfect:'Sempurna!',
-    nextPuzzleIn:'Puzzles seterusnya dalam',oops:'Alamak! Jangan putus asa!',
-    wrongMoves:'3 langkah salah',newPuzzleIn:'puzzles baru dalam'
+    nextPuzzleIn:'Puzzle seterusnya dalam',oops:'Alamak! Jangan putus asa!',
+    wrongMoves:'3 langkah salah',newPuzzleIn:'Puzzle baru dalam'
   }
 };
 
@@ -773,8 +807,12 @@ function applyLanguage(){
   if(navHome){
     navHome.innerHTML=homeIconMarkup();
     navHome.setAttribute('aria-label',tr('navHome'));
-    navHome.setAttribute('title',tr('navHome'));
+    navHome.setAttribute('data-tip',tr('navHome'));
   }
+  const navLogout=document.getElementById('btn-logout');
+  if(navLogout){navLogout.setAttribute('aria-label',tr('navLogout'));navLogout.setAttribute('data-tip',tr('navLogout'));}
+  const navLang=document.getElementById('btn-lang');
+  if(navLang){navLang.setAttribute('aria-label',tr('navLang'));navLang.setAttribute('data-tip',tr('navLang'));}
   if(navDash)navDash.textContent=tr('navDashboard');
   if(topDash)topDash.innerHTML='&#127942; '+tr('topDashboard');
   if(beginnerTitle)beginnerTitle.textContent=tr('beginnerModules');
@@ -816,7 +854,7 @@ function homeIconMarkup(){
 }
 
 function topnavBrandMarkup(){
-  return '<span class="nav-star">★</span> Catur <span class="nav-c2">Cilik!</span> <span class="nav-star">★</span>';
+  return 'Catur <span class="nav-c2">Cilik</span>';
 }
 
 function syncTopnavBrand(){
@@ -996,30 +1034,28 @@ const GP={
   _k:'chessstars_v1',data:null,
   load(){try{const r=localStorage.getItem(this._k);this.data=r?JSON.parse(r):this._d();}catch(e){this.data=this._d();}},
   save(){try{localStorage.setItem(this._k,JSON.stringify(this.data));}catch(e){}},
-  _d(){return{totalPuzzles:0,totalStars:0,totalSteps:0,highScore:0,byPiece:{}};},
+  _d(){return{totalPuzzles:0,totalStars:0,highScore:0,byPiece:{}};},
   add(pid,stars){
     if(!this.data)this.load();
     const prevStars=(this.data.totalStars||0);
-    const prevSteps=(this.data.totalSteps||0);
     this.data.totalPuzzles++;this.data.totalStars+=stars;
-    if(!this.data.totalSteps)this.data.totalSteps=0;
-    this.data.totalSteps+=S._moveCount||0;
     if(S.score>this.data.highScore)this.data.highScore=S.score;
     if(!this.data.byPiece[pid])this.data.byPiece[pid]={puzzles:0,stars:0};
     this.data.byPiece[pid].puzzles++;this.data.byPiece[pid].stars+=stars;
     this.save();
-    checkMilestone(prevStars,prevSteps);
+    checkMilestone(prevStars);
   },
   medal(){
     if(!this.data)this.load();
     const stars=this.data.totalStars||0;
-    const steps=this.data.totalSteps||0;
-    const q=(s,st)=>stars>=s||steps>=st;
-    if(q(1000,2000))return{lvl:4,name:'Trophy', icon:'\uD83C\uDFC6',color:'#FFD700',next:null,    nextStars:null, nextSteps:null, prog:1};
-    if(q(500,1000)) return{lvl:3,name:'Gold',   icon:'\uD83E\uDD47',color:'#FFD700',next:'Trophy', nextStars:1000, nextSteps:2000, prog:Math.min(1,Math.max(stars/1000,steps/2000))};
-    if(q(300,600))  return{lvl:2,name:'Silver', icon:'\uD83E\uDD48',color:'#C0C0C0',next:'Gold',   nextStars:500,  nextSteps:1000, prog:Math.min(1,Math.max(stars/500,steps/1000))};
-    if(q(100,200))  return{lvl:1,name:'Bronze', icon:'\uD83E\uDD49',color:'#CD7F32',next:'Silver', nextStars:300,  nextSteps:600,  prog:Math.min(1,Math.max(stars/300,steps/600))};
-    return            {lvl:0,name:'Beginner',   icon:'\u2B50',       color:'#6C3FC5',next:'Bronze', nextStars:100,  nextSteps:200,  prog:Math.min(1,Math.max(stars/100,steps/200))};
+    // Medals depend only on the total stars from all modules. A medal already won is never taken away.
+    const has=(key,need)=>stars>=need||!!this.data['earned_'+key];
+    const to=need=>Math.min(1,stars/need);
+    if(has('trophy',1000))return{lvl:4,name:'Trophy', icon:'\uD83C\uDFC6',color:'#FFD700',next:null,    nextStars:null, prog:1};
+    if(has('gold',500))   return{lvl:3,name:'Gold',   icon:'\uD83E\uDD47',color:'#FFD700',next:'Trophy',nextStars:1000, prog:to(1000)};
+    if(has('silver',300)) return{lvl:2,name:'Silver', icon:'\uD83E\uDD48',color:'#C0C0C0',next:'Gold',  nextStars:500,  prog:to(500)};
+    if(has('bronze',100)) return{lvl:1,name:'Bronze', icon:'\uD83E\uDD49',color:'#CD7F32',next:'Silver',nextStars:300,  prog:to(300)};
+    return                      {lvl:0,name:'Beginner',icon:'\u2B50',      color:'#6C3FC5',next:'Bronze',nextStars:100,  prog:to(100)};
   }
 };
 GP.load();
@@ -1055,12 +1091,9 @@ function cellSize(){
   const boardWrap=document.getElementById('board-wrap');
   const topnavH=(document.getElementById('topnav')||{}).offsetHeight||44;
   const heroH=(document.getElementById('hero')||{}).offsetHeight||140;
-  const resultH=(document.getElementById('result-banner')||{}).offsetHeight||0;
-  const instructionH=(document.getElementById('instruction')||{}).offsetHeight||24;
+  const feedbackH=(document.getElementById('feedback')||{}).offsetHeight||58;
   const progressH=(document.getElementById('progress-wrap')||{}).offsetHeight||0;
-  const medalBar=(document.getElementById('medal-bar')||{});
-  const medalH=(medalBar.offsetHeight&&medalBar.offsetParent!==null)?medalBar.offsetHeight:0;
-  const reserved=topnavH+heroH+resultH+instructionH+progressH+medalH+18;
+  const reserved=topnavH+heroH+feedbackH+progressH+18;
   const availableW=Math.max(240,((boardWrap&&boardWrap.clientWidth)?boardWrap.clientWidth:window.innerWidth)-8);
   const availableH=Math.max(224,window.innerHeight-reserved);
   return Math.max(24,Math.floor(Math.min(availableW,availableH)/8));
@@ -1070,11 +1103,9 @@ function renderHud(){
   const livesStr='\u2764\ufe0f'.repeat(S.lives)+'\ud83d\udda4'.repeat(3-S.lives);
   document.getElementById('lives-display').textContent=livesStr;
   const totalStars=(GP.data&&GP.data.totalStars)||0;
-  const totalSteps=(GP.data&&GP.data.totalSteps)||0;
   const med=GP.data?GP.medal():{icon:'\uD83E\uDD49',name:'Beginner'};
   document.getElementById('medal-display').textContent=med.icon+' '+med.name;
-  document.getElementById('stars-left').textContent='\u2B50 '+totalStars+' '+(LANG==='BM'?'mata':'points');
-  document.getElementById('steps-left').textContent='🚶 '+totalSteps+' '+(LANG==='BM'?'langkah':'steps');
+  document.getElementById('stars-left').textContent='\u2B50 '+totalStars+' '+(LANG==='BM'?'bintang':(totalStars===1?'star':'stars'));
   document.getElementById('score-display').style.display='none';
   document.getElementById('streak-display').style.display='none';
 }
@@ -1083,7 +1114,7 @@ function render(){
   if(S.mode==='mate1'){M1.render();return;}
   document.getElementById('progress-wrap').innerHTML='';
   const board=document.getElementById('board'),cs=cellSize();
-  board.style.width=(cs*8)+'px';board.style.height=(cs*8)+'px';
+  board.style.width=(cs*8+6)+'px';board.style.height=(cs*8+6)+'px'; // +6 for the 3px border
   const piece=PIECES[S.pieceIdx],[pr,pc]=S.pos;
   const isStar=(r,c)=>S.stars.some(s=>s[0]===r&&s[1]===c)&&!S.collecting.has(r+','+c);
   const isObs=(r,c)=>S.obstacles.some(o=>o[0]===r&&o[1]===c);
@@ -1119,7 +1150,6 @@ function render(){
   renderHud();
   document.getElementById('puzzle-label').textContent='';
   document.getElementById('instruction').innerHTML=getInstr(piece.id);
-  S._lastStars=S.stars.length;
 }
 
 function getInstr(id){
@@ -1162,7 +1192,7 @@ function openDashboard(){
     '<div class="mbig">'+m.icon+'</div>'
     +'<div class="minfo">'
       +'<div class="mn">'+m.name+'</div>'
-      +'<div class="mp">'+t+' '+(LANG==='BM'?'puzzles':'puzzle'+(t!==1?'s':''))+' \u2014 '+(d.totalSteps||0)+' '+(LANG==='BM'?'langkah':'steps')+'</div>'
+      +'<div class="mp">'+t+' '+(LANG==='BM'?'puzzles':'puzzle'+(t!==1?'s':''))+' '+(LANG==='BM'?'selesai':'solved')+'</div>'
       +'<div class="ms">⭐ '+d.totalStars+' '+(LANG==='BM'?'bintang':'stars')+' — '+(LANG==='BM'?'Terbaik':'Best')+': '+d.highScore+'pts</div>'
     +'</div>';
   const pg=document.getElementById('db-prog');
@@ -1171,65 +1201,46 @@ function openDashboard(){
     const medIcons={Bronze:'\uD83E\uDD49',Silver:'\uD83E\uDD48',Gold:'\uD83E\uDD47',Trophy:'\uD83C\uDFC6'};
     pg.innerHTML='<div class="pglbl">'
       +'<span>'+(LANG==='BM'?'Ke':'To')+' '+medIcons[m.next]+' '+m.next+'</span>'
-      +'<span>\u2B50 '+d.totalStars+'/'+m.nextStars+' '+(LANG==='BM'?'atau':'or')+' '+(d.totalSteps||0)+' '+(LANG==='BM'?'langkah':'steps')+'/'+m.nextSteps+'</span>'
+      +'<span>\u2B50 '+d.totalStars+'/'+m.nextStars+' '+(LANG==='BM'?'bintang':'stars')+'</span>'
       +'</div>'
       +'<div class="pgtrack"><div class="pgfill" style="width:'+pct+'%;background:'+m.color+'"></div></div>';
   }else{
     pg.innerHTML='<div style="text-align:center;color:#FFD700;font-family:Fredoka One,cursive;padding:6px">\uD83C\uDFC6 '+(LANG==='BM'?'Juara Lagenda!':'Legendary Champion!')+'</div>';
   }
-  const steps2=d.totalSteps||0;
   document.getElementById('db-stats').innerHTML=
-    '<div class="sc"><div class="scv">'+steps2+'</div><div class="scl">'+(LANG==='BM'?'Jumlah Langkah':'Total Steps')+'</div></div>'
+    '<div class="sc"><div class="scv">'+t+'</div><div class="scl">'+(LANG==='BM'?'Puzzle Selesai':'Puzzles Solved')+'</div></div>'
     +'<div class="sc"><div class="scv">'+d.totalStars+'</div><div class="scl">'+(LANG==='BM'?'Bintang':'Stars')+'</div></div>'
     +'<div class="sc"><div class="scv">'+d.highScore+'</div><div class="scl">'+(LANG==='BM'?'Skor Tertinggi':'Best Score')+'</div></div>';
   const pg2=document.getElementById('db-pieces');pg2.innerHTML='';
-  PIECES.forEach(p=>{
+  PIECES.concat({id:'mate1',key:'Black_King',name:mt('title')}).forEach(p=>{
     const bp=d.byPiece[p.id]||{puzzles:0,stars:0};
     pg2.innerHTML+='<div class="pbc"><img src="'+ASSETS[p.key]+'" alt="'+p.name+'">'
-      +'<div class="pn">'+pieceName(p.id)+'</div><div class="ps">'+bp.puzzles+' '+(LANG==='BM'?'selesai':'done')+'</div><div class="ps">⭐'+bp.stars+'</div></div>';
+      +'<div class="pn">'+(p.id==='mate1'?p.name:pieceName(p.id))+'</div><div class="ps">'+bp.puzzles+' '+(LANG==='BM'?'selesai':'done')+'</div><div class="ps">⭐'+bp.stars+'</div></div>';
   });
   const ms=[
-    {icon:'\u2B50',        name:'Starter', lvl:0, starsReq:0,    stepsReq:0,    lbl:(LANG==='BM'?'Mula':'Begin')},
-    {icon:'\uD83E\uDD49', name:'Bronze',  lvl:1, starsReq:100,  stepsReq:200,  lbl:(LANG==='BM'?'100 bintang':'100 stars')},
-    {icon:'\uD83E\uDD48', name:'Silver',  lvl:2, starsReq:300,  stepsReq:600,  lbl:(LANG==='BM'?'300 bintang':'300 stars')},
-    {icon:'\uD83E\uDD47', name:'Gold',    lvl:3, starsReq:500,  stepsReq:1000, lbl:(LANG==='BM'?'500 bintang':'500 stars')},
-    {icon:'\uD83C\uDFC6', name:'Trophy',  lvl:4, starsReq:1000, stepsReq:2000, lbl:(LANG==='BM'?'1000 bintang':'1000 stars')},
+    {icon:'\u2B50',        name:'Starter', lvl:0, starsReq:0, lbl:(LANG==='BM'?'Mula':'Begin')},
+    {icon:'\uD83E\uDD49', name:'Bronze',  lvl:1, starsReq:100, lbl:(LANG==='BM'?'100 bintang':'100 stars')},
+    {icon:'\uD83E\uDD48', name:'Silver',  lvl:2, starsReq:300, lbl:(LANG==='BM'?'300 bintang':'300 stars')},
+    {icon:'\uD83E\uDD47', name:'Gold',    lvl:3, starsReq:500, lbl:(LANG==='BM'?'500 bintang':'500 stars')},
+    {icon:'\uD83C\uDFC6', name:'Trophy',  lvl:4, starsReq:1000, lbl:(LANG==='BM'?'1000 bintang':'1000 stars')},
   ];
   const curLvl=m.lvl;
   const ml=document.getElementById('db-milestones');ml.innerHTML='';
   ms.forEach(mi=>{
-    const earned=(d.totalStars||0)>=mi.starsReq||(d.totalSteps||0)>=mi.stepsReq;
+    const earned=mi.lvl<=curLvl;
     const isCurrent=mi.lvl===curLvl;
     const cls='mc '+(isCurrent?'current':earned?'earned':'locked');
     ml.innerHTML+='<div class="'+cls+'"><span class="me">'+mi.icon+'</span><span class="ml">'+mi.name+'</span><span class="mr">'+mi.lbl+'</span></div>';
   });
   show('sc-dashboard');
-}
-
-function renderMedalBar(){
-  const el=document.getElementById('medal-bar-inner');
-  if(!el||!GP.data)return;
-  const m=GP.medal(),stars=GP.data.totalStars||0,steps=GP.data.totalSteps||0;
-  const fills={0:'#6C3FC5',1:'#CD7F32',2:'#A0A0A0',3:'#FFD700',4:'#FFD700'};
-  if(m.next){
-    const pct=Math.min(100,Math.round(m.prog*100));
-    const ic={Bronze:'\uD83E\uDD49',Silver:'\uD83E\uDD48',Gold:'\uD83E\uDD47',Trophy:'\uD83C\uDFC6'};
-    el.innerHTML='<span class="mb-icon">'+m.icon+'</span>'
-      +'<div class="mb-info"><div class="mb-top">'
-      +'<span class="mb-name">'+(m.lvl===0?(LANG==='BM'?'Pemula':'Beginner'):m.name)+'</span>'
-      +'<span class="mb-count">\u2B50'+stars+'/'+m.nextStars+' '+(LANG==='BM'?'atau':'or')+' '+steps+'/'+m.nextSteps+' '+(LANG==='BM'?'langkah':'steps')+'</span>'
-      +'</div><div class="mb-track"><div class="mb-fill" style="width:'+pct+'%;background:'+fills[m.lvl]+'"></div></div></div>'
-      +'<span class="mb-next">\u2192 '+ic[m.next]+' '+m.next+'</span>';
-  }else{
-    el.innerHTML='<span class="mb-icon">\uD83C\uDFC6</span><div class="mb-info"><div class="mb-top"><span class="mb-name">'+(LANG==='BM'?'Lagenda!':'Legendary!')+'</span></div><div class="mb-track"><div class="mb-fill" style="width:100%;background:#FFD700"></div></div></div>';
-  }
+  document.querySelector('#sc-dashboard .panel').scrollTop=0;
 }
 
 function updateBadge(){
   if(!GP.data)return;
   const m=GP.medal();
   const el=document.getElementById('home-badge');
-  if(el)el.textContent=m.icon+' '+m.name+' \u2014 '+(GP.data.totalStars||0)+' '+(LANG==='BM'?'bintang':'stars')+' \u2014 '+(GP.data.totalSteps||0)+' '+(LANG==='BM'?'langkah':'steps');
+  if(el)el.textContent=m.icon+' '+m.name+' \u2014 '+(GP.data.totalStars||0)+' '+(LANG==='BM'?'bintang':'stars');
 }
 
 function playClaps(){
@@ -1254,24 +1265,24 @@ function playClaps(){
 
 const MILESTONES=[100,300,500,1000];
 const MILESTONE_DATA={
-  100:{icon:'\uD83E\uDD49',name:'Bronze Medal',msg:'100 stars or 200 steps achieved!',color:'#CD7F32'},
-  300:{icon:'\uD83E\uDD48',name:'Silver Medal',msg:'300 stars or 600 steps achieved!',color:'#A0A0A0'},
-  500:{icon:'\uD83E\uDD47',name:'Gold Medal',  msg:'500 stars or 1000 steps achieved!',color:'#FFD700'},
- 1000:{icon:'\uD83C\uDFC6',name:'Trophy',      msg:'1000 stars or 2000 steps \u2014 LEGENDARY!',color:'#FFD700'},
+  100:{icon:'\uD83E\uDD49',name:'Bronze Medal',msg:'100 stars collected!',color:'#CD7F32'},
+  300:{icon:'\uD83E\uDD48',name:'Silver Medal',msg:'300 stars collected!',color:'#A0A0A0'},
+  500:{icon:'\uD83E\uDD47',name:'Gold Medal',  msg:'500 stars collected!',color:'#FFD700'},
+ 1000:{icon:'\uD83C\uDFC6',name:'Trophy',      msg:'1000 stars \u2014 LEGENDARY!',color:'#FFD700'},
 };
 
-function checkMilestone(prevStars,prevSteps){
+function checkMilestone(prevStars){
   if(!GP.data)return;
-  const stars=GP.data.totalStars||0,steps=GP.data.totalSteps||0;
+  const stars=GP.data.totalStars||0;
   const ths=[
-    {key:'bronze',starsReq:100,stepsReq:200, msKey:100},
-    {key:'silver',starsReq:300,stepsReq:600, msKey:300},
-    {key:'gold',  starsReq:500,stepsReq:1000,msKey:500},
-    {key:'trophy',starsReq:1000,stepsReq:2000,msKey:1000},
+    {key:'bronze',starsReq:100, msKey:100},
+    {key:'silver',starsReq:300, msKey:300},
+    {key:'gold',  starsReq:500, msKey:500},
+    {key:'trophy',starsReq:1000, msKey:1000},
   ];
   for(const th of ths){
-    const was=(prevStars>=th.starsReq||prevSteps>=th.stepsReq);
-    const now2=(stars>=th.starsReq||steps>=th.stepsReq);
+    const was=prevStars>=th.starsReq;
+    const now2=stars>=th.starsReq;
     if(!was&&now2&&!GP.data['earned_'+th.key]){
       GP.data['earned_'+th.key]=true;GP.save();
       setTimeout(()=>showMilestone(th.msKey),800);
@@ -1285,7 +1296,7 @@ function showMilestone(req){
   document.getElementById('ms-medal-icon').textContent=md.icon;
   document.getElementById('ms-title').textContent=md.name;
   document.getElementById('ms-subtitle').textContent=md.msg;
-  document.getElementById('ms-puzzles').textContent='\u2B50 '+(GP.data.totalStars||0)+' stars \u2014 '+(GP.data.totalSteps||0)+' steps';
+  document.getElementById('ms-puzzles').textContent='\u2B50 '+(GP.data.totalStars||0)+' stars';
   const area=document.getElementById('ms-confetti-area');area.innerHTML='';
   const cols=['#FFD700','#FF6B35','#2b9fd8','#27ae60','#E84393','#fff'];
   for(let i=0;i<30;i++){
@@ -1385,8 +1396,8 @@ const MATE1_I18N={
     capture:'Check! But Black can <b>capture</b> your piece.',
     block:'Check! But Black can <b>block</b> the attack.',
     solution:'This is the checkmate. Look closely!',
-    failSub:'Watch the answer, then try again',
-    won:['Good job!','Well done!','Checkmate!'],
+    failSub:'Let me show you the answer',
+    mate:'Checkmate!',solutionSub:'Now it is your turn',
     allDone:'You solved all 60 puzzles!',
     introTag:'Trap the King to win!',
     introDesc:'<b>Checkmate</b> means the King is attacked and Black cannot:<br>1. Move the King to a safe square<br>2. Capture the attacker<br>3. Block the attack',
@@ -1403,8 +1414,8 @@ const MATE1_I18N={
     capture:'Syah! Tapi Hitam boleh <b>tangkap</b> buah anda.',
     block:'Syah! Tapi Hitam boleh <b>halang</b> serangan.',
     solution:'Inilah langkah mat. Perhatikan!',
-    failSub:'Lihat jawapan, kemudian cuba lagi',
-    won:['Bagus!','Syabas!','Mat!'],
+    failSub:'Jom tengok jawapannya',
+    mate:'Mat!',solutionSub:'Sekarang giliran kamu',
     allDone:'Anda selesaikan semua 60 puzzle!',
     introTag:'Perangkap Raja untuk menang!',
     introDesc:'<b>Mat</b> bermaksud Raja diserang dan Hitam tidak boleh:<br>1. Gerakkan Raja ke petak selamat<br>2. Tangkap buah yang menyerang<br>3. Halang serangan itu',
@@ -1413,6 +1424,36 @@ const MATE1_I18N={
   }
 };
 function mt(key){return (MATE1_I18N[LANG]||MATE1_I18N.ENG)[key];}
+
+// What Super Rook says. 3, 2, 1 = how well the puzzle was solved.
+const ROOK_SAYS={
+  ENG:{
+    3:['Perfect! You are a star!','Wow, what a clever move!','Amazing! Keep it up!','Brilliant! I am so proud of you!'],
+    2:['Well done! You did it!','Great job! You kept trying!','Nice work! You are getting better!'],
+    1:['You did it! You never gave up!','Good job! Trying again pays off!'],
+    fail:['Don\'t give up! Try again!','Almost there! You can do it!','Mistakes help us learn. Try again!','I believe in you! One more try!']
+  },
+  BM:{
+    3:['Sempurna! Kamu memang hebat!','Wah, langkah yang bijak!','Hebat! Teruskan usaha!','Cemerlang! Saya bangga dengan kamu!'],
+    2:['Syabas! Kamu berjaya!','Bagus! Kamu terus mencuba!','Bagus! Kamu semakin mahir!'],
+    1:['Berjaya! Kamu tak putus asa!','Bagus! Usaha kamu berbaloi!'],
+    fail:['Jangan putus asa! Cuba lagi!','Hampir betul! Kamu boleh!','Silap itu biasa. Cuba lagi!','Saya yakin kamu boleh! Cuba lagi!']
+  }
+};
+let _lastSaid='';
+function rookLine(kind){
+  const all=(ROOK_SAYS[LANG]||ROOK_SAYS.ENG)[kind],fresh=all.filter(t=>t!==_lastSaid);
+  return _lastSaid=fresh[Math.floor(Math.random()*fresh.length)];
+}
+// Shows Super Rook with a speech bubble above the board. Returns the small second line so it can count down.
+function rookTalk(cls,line,sub){
+  const el=document.getElementById('result-banner');
+  el.className='show '+cls;
+  el.innerHTML='<div class="rook-talk"><img src="'+LOGO_SRC+'" alt=""><div class="rook-bubble"><div class="rook-line"></div><div class="rook-sub"></div></div></div>';
+  el.querySelector('.rook-line').textContent=line;
+  const small=el.querySelector('.rook-sub');small.textContent=sub;
+  return small;
+}
 
 // Small chess rules engine. Board = 64 chars, index 0 = a8. '' = empty square.
 const Chess1={
@@ -1500,7 +1541,7 @@ const M1={
     S.mode='mate1';S.streak=0;S.score=0;
     document.getElementById('home-area').classList.remove('active');
     document.getElementById('game-area').classList.add('active');
-    syncTopnavBrand();renderMedalBar();
+    syncTopnavBrand();
     this.header();
     this.setup();
     if(!this.seenIntro){this.seenIntro=true;this.save();this.intro();}
@@ -1523,7 +1564,7 @@ const M1={
     this.stop();G.clearBanner();
     this.board=Chess1.parse(MATE1_PUZZLES[this.idx][0]);
     this.sel=-1;this.moves=[];this.last=[];this.marks=[];this.hint=0;this.locked=false;this.msg='instr';
-    S.fails=0;S.lives=3;S._moveCount=0;
+    S.fails=0;S.lives=3;
     render();SFX.card();
   },
   click(i){
@@ -1540,7 +1581,6 @@ const M1={
     this.locked=true;
     this.board=Chess1.move(before,from,to);
     this.sel=-1;this.moves=[];this.last=[from,to];
-    S._moveCount=(S._moveCount||0)+1;
     const res=Chess1.judge(this.board);
     if(res.mate){this.win();return;}
     // Not mate: show why, then put the piece back.
@@ -1564,7 +1604,7 @@ const M1={
   win(){
     const stars=Math.max(1,3-S.fails-this.hint);
     S.streak++;S.score+=stars;
-    GP.add('mate1',stars);updateBadge();renderMedalBar();
+    GP.add('mate1',stars);updateBadge();
     const lastOne=this.idx===MATE1_PUZZLES.length-1;
     this.solved=Math.max(this.solved,this.idx+1);
     this.idx=lastOne?0:this.idx+1;
@@ -1573,28 +1613,20 @@ const M1={
     this.msg='';this.showing=lastOne?MATE1_PUZZLES.length-1:this.idx-1;
     render();
     launchConfetti();SFX.win();
-    this.later(()=>{
-      this.banner('rb-win',logoMarkup(44)+'<span>'+(lastOne?mt('allDone'):mt('won')[stars-1])+'</span>',
-        '⭐'.repeat(stars)+'☆'.repeat(3-stars));
-      this.later(()=>{this.showing=-1;this.setup();},lastOne?4500:2400);
-    },1100);
+    rookTalk('rb-win',lastOne?mt('allDone'):rookLine(stars),mt('mate')+' '+'⭐'.repeat(stars)+'☆'.repeat(3-stars));
+    this.later(()=>{this.showing=-1;this.setup();},lastOne?5000:3000);
   },
   fail(){
     SFX.fail();
     const[from,to]=this.answer();
-    this.msg='solution';this.marks=[];render();
-    this.banner('rb-fail',tr('oops')+' 💪',mt('failSub'));
+    this.msg='';this.marks=[];render();
+    rookTalk('rb-fail',rookLine('fail'),mt('failSub'));
     this.later(()=>{
-      G.clearBanner();
       this.board=Chess1.move(this.board,from,to);this.last=[from,to];
       render();SFX.move();
-      this.later(()=>this.setup(),3200);
-    },2200);
-  },
-  banner(cls,title,sub){
-    const el=document.getElementById('result-banner');
-    el.className='show '+cls;
-    el.innerHTML='<div class="rb-inner"><div class="rb-title">'+title+'</div><div class="rb-sub">'+sub+'</div></div>';
+      rookTalk('rb-tip',mt('solution'),mt('solutionSub'));
+      this.later(()=>this.setup(),4000);
+    },3000);
   },
   showing:-1,
   render(){
@@ -1739,7 +1771,6 @@ function startPieceMode(pieceIdx){
   document.getElementById('home-area').classList.remove('active');
   document.getElementById('game-area').classList.add('active');
   syncTopnavBrand();
-  renderMedalBar();
   const p=PIECES[pieceIdx];
   document.getElementById('hero-icon').innerHTML=heroPieceMarkup(p);
   document.getElementById('hero-title').textContent=pieceName(p.id)+' '+tr('heroPuzzles');
@@ -1760,7 +1791,7 @@ const G={
     S.stars=puz.stars.map(s=>[...s]);
     S.obstacles=puz.obstacles.map(o=>[...o]);
     S.obsPieces=[...puz.obsPieces];
-    S.sel=false;S.moves=[];S.fails=0;S.lives=3;S.active=true;S.collecting=new Set();S._moveCount=0;
+    S.sel=false;S.moves=[];S.fails=0;S.lives=3;S.active=true;S.collecting=new Set();S._puzzleStars=S.stars.length; // all of them count towards medals
     render();
     SFX.card();
   },
@@ -1778,7 +1809,6 @@ const G={
     if(S.sel&&isMove(r,c)){
       const capturing=isStar(r,c);
       S.pos=[r,c];S.sel=false;S.moves=[];
-      S._moveCount=(S._moveCount||0)+1;
       if(capturing){
         S.collecting.add(r+','+c);S.score+=1;SFX.collect();render();
         const el=getCellEl(r,c);if(el)spawnSparkles(el);
@@ -1801,21 +1831,13 @@ const G={
   },
   win(){
     S.active=false;S.streak++;
-    GP.add(S.pieceId,S._lastStars||0);updateBadge();renderMedalBar();
+    GP.add(S.pieceId,S._puzzleStars||0);updateBadge();
     document.getElementById('score-display').style.display='none';
     document.getElementById('streak-display').style.display='none';
     launchConfetti();SFX.win();
-    const banner=document.getElementById('result-banner');
     let secs=3;
     const stars=S.fails===0?3:S.fails<=1?2:1;
-    const starsStr='\u2b50'.repeat(stars)+'\u2606'.repeat(3-stars);
-    const msgs=[tr('goodTry'),tr('wellDone'),tr('perfect')];
-    banner.className='show rb-win';
-    banner.innerHTML='<div class="rb-inner">'
-      +'<div class="rb-title">'+logoMarkup(44)+'<span>'+msgs[stars-1]+'</span></div>'
-      +'<div class="rb-sub">'+tr('nextPuzzleIn')+' '+secs+'s</div>'
-    +'</div>';
-    const winSub=banner.querySelector('.rb-sub');
+    const winSub=rookTalk('rb-win',rookLine(stars),tr('nextPuzzleIn')+' '+secs+'s');
     S._autoTimer=setInterval(()=>{
       secs--;
       if(secs<=0){
@@ -1828,16 +1850,11 @@ const G={
   },
   fail(){
     S.active=false;S.streak=0;SFX.fail();
-    const banner=document.getElementById('result-banner');
-    banner.className='show rb-fail';
-    banner.innerHTML='<div class="rb-inner">'
-      +'<div class="rb-title">'+tr('oops')+' \uD83D\uDCAA</div>'
-      +'<div class="rb-sub">'+tr('wrongMoves')+' \u2014 '+tr('newPuzzleIn')+' 3s...</div>'
-    +'</div>';
-    let fsecs=3;
+    let fsecs=4;
+    const failSub=rookTalk('rb-fail',rookLine('fail'),tr('newPuzzleIn')+' '+fsecs+'s');
     const failTimer=setInterval(()=>{
       fsecs--;
-      banner.querySelector('.rb-sub').textContent=tr('wrongMoves')+' \u2014 '+tr('newPuzzleIn')+' '+fsecs+'s...';
+      failSub.textContent=tr('newPuzzleIn')+' '+fsecs+'s';
       if(fsecs<=0){clearInterval(failTimer);G.clearBanner();G.replayPuzzle();}
     },1000);
     S._autoTimer=failTimer;
@@ -1847,7 +1864,7 @@ const G={
     const puz=generatePuzzle(S.pieceId,S.difficulty,S.puzzleNum+1000,S.pieceIdx);
     S.pos=[...puz.pos];S.stars=puz.stars.map(s=>[...s]);
     S.obstacles=puz.obstacles.map(o=>[...o]);S.obsPieces=[...puz.obsPieces];
-    S.sel=false;S.moves=[];S.fails=0;S.lives=3;S.active=true;S.collecting=new Set();
+    S.sel=false;S.moves=[];S.fails=0;S.lives=3;S.active=true;S.collecting=new Set();S._puzzleStars=S.stars.length;
     render();SFX.card();
   },
   clearBanner(){
@@ -1871,6 +1888,27 @@ const G={
     document.getElementById('instruction').textContent=tr('choosePiece');
   }
 };
+
+// Ask before logging out. Tapping outside the pop-up or pressing Esc means No.
+function askLogout(){
+  document.getElementById('logout-question').textContent=tr('logoutAsk');
+  document.getElementById('btn-logout-yes').textContent=tr('yes');
+  document.getElementById('btn-logout-no').textContent=tr('no');
+  SFX.card();show('sc-logout');
+  document.getElementById('btn-logout-no').focus({preventScroll:true});
+}
+function closeLogout(){hide('sc-logout');}
+document.getElementById('sc-logout').addEventListener('click',e=>{if(e.target.id==='sc-logout')closeLogout();});
+// Language pop-up: the current language is highlighted; tapping outside or Esc keeps it.
+function askLanguage(){
+  document.getElementById('lang-question').textContent=tr('langAsk');
+  SFX.card();show('sc-lang');
+  document.getElementById(LANG==='BM'?'btn-lang-bm':'btn-lang-eng').focus({preventScroll:true});
+}
+function pickLanguage(lang){hide('sc-lang');if(lang!==LANG)setLanguage(lang);}
+document.getElementById('sc-lang').addEventListener('click',e=>{if(e.target.id==='sc-lang')hide('sc-lang');});
+document.getElementById('sc-dashboard').addEventListener('click',e=>{if(e.target.id==='sc-dashboard')hide('sc-dashboard');});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeLogout();hide('sc-lang');hide('sc-dashboard');}});
 
 function show(id){const el=document.getElementById(id);if(el)el.classList.add('active');}
 function hide(id){const el=document.getElementById(id);if(el)el.classList.remove('active');}
@@ -1896,6 +1934,49 @@ function launchConfetti(){
   applyLanguage();
   document.getElementById('home-area').classList.add('active');
 })();
+// Home page scroll bar: invisible until someone uses the screen, then fades out again.
+const ScrollBar={
+  el:null,area:null,timer:null,drag:null,last:'',
+  init(){
+    this.area=document.getElementById('home-area');
+    this.el=document.createElement('div');this.el.id='scroll-bar';this.el.setAttribute('aria-hidden','true');
+    document.body.appendChild(this.el);
+    // Browsers also send pointermove when the page changes under a still mouse, so compare positions.
+    window.addEventListener('pointermove',e=>{
+      const at=e.screenX+','+e.screenY,moved=this.last!==''&&at!==this.last;this.last=at;
+      if(moved)this.wake();
+    },{passive:true});
+    ['pointerdown','touchstart','touchmove','wheel','keydown'].forEach(ev=>window.addEventListener(ev,()=>this.wake(),{passive:true}));
+    this.area.addEventListener('scroll',()=>this.wake(),{passive:true});
+    window.addEventListener('resize',()=>this.place());
+    if(window.ResizeObserver)new ResizeObserver(()=>this.place()).observe(this.area); // hides it when a game opens
+    this.el.addEventListener('pointerdown',e=>{
+      e.preventDefault();this.el.setPointerCapture(e.pointerId);
+      this.drag={y:e.clientY,top:this.area.scrollTop};
+    });
+    this.el.addEventListener('pointermove',e=>{
+      if(!this.drag)return;
+      const a=this.area,room=a.clientHeight-this.el.offsetHeight;
+      if(room>0)a.scrollTop=this.drag.top+(e.clientY-this.drag.y)*(a.scrollHeight-a.clientHeight)/room;
+    });
+    ['pointerup','pointercancel'].forEach(ev=>this.el.addEventListener(ev,()=>{this.drag=null;this.wake();}));
+  },
+  // Returns false when there is nothing to scroll (or another screen is open).
+  place(){
+    const a=this.area,view=a.clientHeight,full=a.scrollHeight;
+    if(!view||full<=view+1){this.el.classList.remove('show');return false;}
+    const size=Math.max(40,view*view/full),pos=(view-size)*a.scrollTop/(full-view);
+    this.el.style.height=size+'px';this.el.style.top=(a.getBoundingClientRect().top+pos)+'px';
+    return true;
+  },
+  wake(){
+    clearTimeout(this.timer);
+    if(!this.place())return;
+    this.el.classList.add('show');
+    this.timer=setTimeout(()=>{if(!this.drag)this.el.classList.remove('show');},1500);
+  }
+};
+ScrollBar.init();
 window.addEventListener('resize',render);
 render();
 
