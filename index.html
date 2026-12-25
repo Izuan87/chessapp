@@ -458,7 +458,7 @@ body.auth-ready .logout-btn{display:inline-block}
     <span class="hud-pill" id="lives-display">&#10084; 3</span>
     <span class="hud-pill" id="streak-display" style="display:none"></span>
     <span class="hud-pill" id="score-display" style="display:none">Score: 0</span>
-    <button id="btn-dashboard-top" onclick="openDashboard()">&#127942; Dashboard</button>
+    <button id="btn-dashboard-top" onclick="openDashboard()">&#127942; Achievements</button>
   </div>
 </div>
 
@@ -538,7 +538,7 @@ body.auth-ready .logout-btn{display:inline-block}
 <!-- DASHBOARD -->
 <div class="overlay" id="sc-dashboard">
   <div class="panel pdash">
-    <div class="dbhdr"><h2 id="dashboard-title">&#127942; My Dashboard</h2><button class="dbx" type="button" aria-label="Close" onclick="hide('sc-dashboard')">&#10005;</button></div>
+    <div class="dbhdr"><h2 id="dashboard-title">&#127942; Achievements</h2><button class="dbx" type="button" aria-label="Close" onclick="hide('sc-dashboard')">&#10005;</button></div>
     <div id="db-mshow" class="mshow"></div>
     <div id="db-prog" class="pgwrap"></div>
     <div class="srow" id="db-stats"></div>
@@ -732,7 +732,7 @@ const Auth={
 
 const I18N={
   ENG:{
-    navHome:'Home',navLogout:'Logout',navLang:'Language',langAsk:'Choose your language',logoutAsk:'Are you sure you want to exit?',yes:'Yes',no:'No',navDashboard:'Dashboard',topDashboard:'Dashboard',
+    navHome:'Home',navLogout:'Logout',navLang:'Language',langAsk:'Choose your language',logoutAsk:'Are you sure you want to exit?',yes:'Yes',no:'No',navDashboard:'Achievements',topDashboard:'Achievements',
     heroHomeTitle:'Let\'s play chess',
     heroHomeSub:'Learn every chess piece through fun, unlimited puzzles.',
     heroPuzzles:'Puzzles',heroUnlimited:'Unlimited challenges!',
@@ -740,13 +740,13 @@ const I18N={
     puzzle:'Puzzle',obstacle:'obstacle',obstacles:'obstacles',
     selectPiece:'Select a piece to start!',choosePiece:'Choose a piece card above to play!',
     gotIt:'Got it!',beginnerModules:'Beginner Modules',advModules:'Intermediate Modules',
-    myDashboard:'My Dashboard',piecesPlayed:'Stars by Module',medalMilestones:'Medal Milestones',
+    myDashboard:'Achievements',piecesPlayed:'Stars by Module',medalMilestones:'Medal Milestones',
     goodTry:'Good try!',wellDone:'Well done!',perfect:'Perfect!',
     nextPuzzleIn:'Next puzzle in',oops:'Oops! Don\'t give up!',
     wrongMoves:'3 wrong moves',newPuzzleIn:'New puzzle in'
   },
   BM:{
-    navHome:'Laman Utama',navLogout:'Log Keluar',navLang:'Bahasa',langAsk:'Pilih bahasa anda',logoutAsk:'Anda pasti mahu keluar?',yes:'Ya',no:'Tidak',navDashboard:'Dashboard',topDashboard:'Dashboard',
+    navHome:'Laman Utama',navLogout:'Log Keluar',navLang:'Bahasa',langAsk:'Pilih bahasa anda',logoutAsk:'Anda pasti mahu keluar?',yes:'Ya',no:'Tidak',navDashboard:'Pencapaian',topDashboard:'Pencapaian',
     heroHomeTitle:'Jom main catur!',
     heroHomeSub:'Belajar setiap buah catur melalui puzzles seronok tanpa had.',
     heroPuzzles:'Puzzles',heroUnlimited:'Cabaran tanpa had!',
@@ -754,7 +754,7 @@ const I18N={
     puzzle:'Puzzles',obstacle:'halangan',obstacles:'halangan',
     selectPiece:'Pilih satu buah untuk mula!',choosePiece:'Pilih kad buah di atas untuk bermain!',
     gotIt:'Faham!',beginnerModules:'Modul Permulaan',advModules:'Modul Pertengahan',
-    myDashboard:'Dashboard Saya',piecesPlayed:'Bintang Setiap Modul',medalMilestones:'Pencapaian Pingat',
+    myDashboard:'Pencapaian',piecesPlayed:'Bintang Setiap Modul',medalMilestones:'Pencapaian Pingat',
     goodTry:'Cuba lagi!',wellDone:'Syabas!',perfect:'Sempurna!',
     nextPuzzleIn:'Puzzle seterusnya dalam',oops:'Alamak! Jangan putus asa!',
     wrongMoves:'3 langkah salah',newPuzzleIn:'Puzzle baru dalam'
