@@ -1208,7 +1208,7 @@ function drawArrow(board,from,to){
   const at=(d,side)=>(x1+ux*d-uy*side).toFixed(3)+','+(y1+uy*d+ux*side).toFixed(3),tip=len-.36,neck=tip-.34;
   board.insertAdjacentHTML('beforeend','<svg class="move-arrow" viewBox="0 0 8 8" aria-hidden="true"><path d="M'
     +[at(0,.08),at(neck,.08),at(neck,.24),at(tip,0),at(neck,-.24),at(neck,-.08),at(0,-.08)].join('L')
-    +'Z" fill="#1565c0" stroke="#fff" stroke-width=".05" stroke-linejoin="round"/></svg>');
+    +'Z" fill="#1565c0"/></svg>');
 }
 
 // Hint and Info buttons, the same in every module.
