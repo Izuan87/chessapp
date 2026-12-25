@@ -390,6 +390,11 @@ body.auth-ready .logout-btn{display:inline-block}
 #ms-title{font-family:'Fredoka One',cursive;font-size:1.7rem;color:#1a86bb;margin-bottom:4px}
 #ms-subtitle{font-size:.85rem;color:#555;margin-bottom:6px}
 #ms-puzzles{font-family:'Fredoka One',cursive;font-size:1rem;color:#e09500;margin-bottom:14px}
+.ms-award{position:relative;display:flex;align-items:center;justify-content:center;gap:6px}
+#ms-rook{width:112px;height:112px;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,.22));animation:rook-jump .5s ease-in-out 4}
+#ms-from{position:relative;margin-bottom:2px;font-size:.92rem;font-weight:800;color:#1a76a8}
+@media (prefers-reduced-motion:reduce){#ms-rook{animation:none}}
+@media (max-height:480px){.panel-milestone{padding:14px 20px}#ms-rook{width:84px;height:84px}}
 .ms-close-btn{font-size:1rem;padding:10px 28px}
 .ms-spark{position:absolute;border-radius:2px;animation:ms-fly 1.2s ease-out forwards}
 @keyframes ms-fly{0%{transform:translate(0,0) rotate(0deg);opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--dr));opacity:0}}
@@ -545,11 +550,12 @@ body.auth-ready .logout-btn{display:inline-block}
 <div class="overlay" id="sc-milestone">
   <div class="panel panel-milestone">
     <div id="ms-confetti-area"></div>
-    <div id="ms-medal-icon"></div>
+    <div class="ms-award"><img id="ms-rook" src="img/SuperRook.png" alt="Super Rook"><div id="ms-medal-icon"></div></div>
+    <div id="ms-from"></div>
     <div id="ms-title"></div>
     <div id="ms-subtitle"></div>
     <div id="ms-puzzles"></div>
-    <button class="btn btn-go ms-close-btn" onclick="closeMilestone()">Awesome! &#127881;</button>
+    <button class="btn btn-go ms-close-btn" id="ms-close" onclick="closeMilestone()"></button>
   </div>
 </div>
 
@@ -1395,10 +1401,10 @@ function playClaps(){
 
 const MILESTONES=[100,300,500,1000];
 const MILESTONE_DATA={
-  100:{icon:'\uD83E\uDD49',name:'Bronze Medal',msg:'100 stars collected!',color:'#CD7F32'},
-  300:{icon:'\uD83E\uDD48',name:'Silver Medal',msg:'300 stars collected!',color:'#A0A0A0'},
-  500:{icon:'\uD83E\uDD47',name:'Gold Medal',  msg:'500 stars collected!',color:'#FFD700'},
- 1000:{icon:'\uD83C\uDFC6',name:'Trophy',      msg:'1000 stars \u2014 LEGENDARY!',color:'#FFD700'},
+  100:{icon:'\uD83E\uDD49',name:'Bronze Medal',nameBM:'Pingat Bronze',msgBM:'100 bintang dikumpul!',msg:'100 stars collected!',color:'#CD7F32'},
+  300:{icon:'\uD83E\uDD48',name:'Silver Medal',nameBM:'Pingat Silver',msgBM:'300 bintang dikumpul!',msg:'300 stars collected!',color:'#A0A0A0'},
+  500:{icon:'\uD83E\uDD47',name:'Gold Medal',  nameBM:'Pingat Gold',msgBM:'500 bintang dikumpul!',msg:'500 stars collected!',color:'#FFD700'},
+ 1000:{icon:'\uD83C\uDFC6',name:'Trophy',      nameBM:'Trophy',msgBM:'1000 bintang — LEGENDA!',msg:'1000 stars \u2014 LEGENDARY!',color:'#FFD700'},
 };
 
 function checkMilestone(prevStars){
@@ -1424,9 +1430,13 @@ function checkMilestone(prevStars){
 function showMilestone(req){
   const md=MILESTONE_DATA[req];if(!md)return;
   document.getElementById('ms-medal-icon').textContent=md.icon;
-  document.getElementById('ms-title').textContent=md.name;
-  document.getElementById('ms-subtitle').textContent=md.msg;
-  document.getElementById('ms-puzzles').textContent='\u2B50 '+(GP.data.totalStars||0)+' stars';
+  const bm=LANG==='BM';
+  document.getElementById('ms-rook').src=LOGO_SRC;
+  document.getElementById('ms-from').textContent=bm?'Super Rook menganugerahkan kamu':'Super Rook awards you the';
+  document.getElementById('ms-title').textContent=bm?md.nameBM:md.name;
+  document.getElementById('ms-subtitle').textContent=bm?md.msgBM:md.msg;
+  document.getElementById('ms-puzzles').textContent='\u2B50 '+(GP.data.totalStars||0)+(bm?' bintang':' stars');
+  document.getElementById('ms-close').textContent=(bm?'Hebat!':'Awesome!')+' 🎉';
   const area=document.getElementById('ms-confetti-area');area.innerHTML='';
   const cols=['#FFD700','#FF6B35','#2b9fd8','#27ae60','#E84393','#fff'];
   for(let i=0;i<30;i++){
