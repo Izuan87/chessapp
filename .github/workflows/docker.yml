@@ -1,13 +1,21 @@
-name: Build and push Docker image
+name: Build, test and publish image
 
+# Every push to any branch builds the app image, tests it, then publishes it.
+#   main        -> catur-cilik:latest (and :main)
+#   other branch -> catur-cilik:<branch name>, so :latest never changes by accident
 on:
   push:
-    branches: [main, master]
+    branches: ["**"]
     tags: ["v*"]
   workflow_dispatch:
 
 env:
   IMAGE: ghcr.io/${{ github.repository_owner }}/catur-cilik
+
+# A newer push to the same branch replaces a build that is still running.
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   docker:
@@ -33,10 +41,36 @@ jobs:
           images: ${{ env.IMAGE }}
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
+            type=ref,event=branch
             type=sha
             type=semver,pattern={{version}}
 
-      - uses: docker/build-push-action@v6
+      - name: Build test image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: catur-cilik:test
+          cache-from: type=gha
+
+      - name: Test the image
+        run: |
+          docker run -d --name test --read-only --tmpfs /tmp -p 8080:8080 catur-cilik:test
+          trap 'docker logs test' ERR
+          curl -fsS --retry 15 --retry-delay 1 --retry-all-errors http://localhost:8080/healthz
+          curl -fsS http://localhost:8080/ | grep -q 'Catur Cilik'
+          curl -fsS -o /dev/null http://localhost:8080/img/SuperRook.png
+          curl -fsS -o /dev/null http://localhost:8080/subs/
+          # Private or project files must never be served.
+          for path in config/auth.xlsx .git/config README.md nginx.conf; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:8080/$path")
+            echo "$path -> $code"
+            [ "$code" = 404 ]
+          done
+          docker rm -f test
+
+      - name: Publish image
+        uses: docker/build-push-action@v6
         with:
           context: .
           platforms: linux/amd64,linux/arm64
