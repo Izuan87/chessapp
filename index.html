@@ -194,6 +194,7 @@ body.auth-ready .logout-btn{display:inline-block}
 @keyframes rook-jump{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px) rotate(-5deg)}}
 @keyframes rook-nod{0%,100%{transform:rotate(0)}30%{transform:rotate(-8deg)}70%{transform:rotate(8deg)}}
 @media (prefers-reduced-motion:reduce){.rook-talk img,.rook-bubble{animation:none!important}}
+.rook-sub:empty{display:none}
 .rook-stars{margin-top:3px;font-size:.8rem;font-weight:800;line-height:1.15;color:#8a5a00}
 .rook-bubble:has(.rook-stars){padding-top:5px;padding-bottom:5px}
 @media (max-width:480px){.rook-talk{gap:12px}.rook-talk img{width:58px;height:58px}.rook-bubble{padding:7px 12px}.rook-line{font-size:.95rem}.rook-sub{font-size:.74rem}
@@ -2163,19 +2164,10 @@ const G={
     document.getElementById('score-display').style.display='none';
     document.getElementById('streak-display').style.display='none';
     launchConfetti();SFX.win();
-    let secs=4;
     const stars=Math.max(1,3-S.fails-S.hints); // only picks the praise; every star collected still counts
-    const winSub=rookTalk('rb-win',rookLine(stars),tr('nextPuzzleIn')+' '+secs+'s');
+    rookTalk('rb-win',rookLine(stars),'');
     rookStars();
-    S._autoTimer=setInterval(()=>{
-      secs--;
-      if(secs<=0){
-        clearInterval(S._autoTimer);
-        G.nextPuzzle();
-      }else if(winSub){
-        winSub.textContent=tr('nextPuzzleIn')+' '+secs+'s';
-      }
-    },1000);
+    S._autoTimer=setTimeout(()=>G.nextPuzzle(),4000);
   },
   fail(){
     S.active=false;S.streak=0;SFX.fail();
