@@ -300,7 +300,12 @@ body.auth-ready .logout-btn{display:inline-block}
 .cell.m1-escape{background:#7fd6a0!important;box-shadow:inset 0 0 0 3px #27ae60}
 .cell.m1-check{background:#e8604f!important;box-shadow:inset 0 0 0 3px #c0392b}
 .cell.m1-take{box-shadow:inset 0 0 0 4px #44e55c}
-.m1-tools{display:flex;gap:10px;justify-content:center;padding:6px 0 2px}
+.m1-tools{display:flex;flex-wrap:wrap;gap:8px 10px;justify-content:center;padding:6px 0 2px}
+/* Puzzle number: same shape as the buttons, on its own row above them */
+.m1-count{flex:0 0 auto;padding:6px 20px;border-radius:22px;background:#fff;color:#1a5f88;border:2px solid #1a76a8;font-size:.9rem;line-height:1.2;text-align:center;white-space:nowrap}
+.m1-count b{font-weight:900}.m1-count span{font-weight:700;font-size:.8rem}
+.m1-tools:has(.m1-count){display:grid;grid-template-columns:auto auto}
+.m1-tools .m1-count{grid-column:1/-1;justify-self:center}
 .m1-btn{min-height:44px;padding:8px 22px;border:0;border-radius:22px;background:#f0a500;color:#3d2a00;font-family:'Nunito','Segoe UI',sans-serif;font-weight:800;font-size:.9rem;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .m1-btn.m1-help{background:#1a76a8;color:#fff}
 .m1-btn:disabled{opacity:.45;cursor:default}
@@ -438,6 +443,9 @@ body.auth-ready .logout-btn{display:inline-block}
   #game-area{position:relative}
   #progress-wrap{position:absolute;left:calc(50% + var(--board,400px)/2 + 30px);top:50%;transform:translateY(-50%)}
   .m1-tools{flex-direction:column;align-items:stretch;padding:0}
+  .m1-tools:has(.m1-count){grid-template-columns:auto}
+  .m1-tools .m1-count{justify-self:stretch}
+  .m1-count span{display:block}
   #board-frame{padding-right:20px} /* keeps the board itself centred */
 }
 </style>
@@ -1193,8 +1201,9 @@ function drawCoordinates(cs){
 }
 
 // Hint and Info buttons, the same in every module.
-function drawTools(hintOff,onHint,onInfo){
+function drawTools(hintOff,onHint,onInfo,count,level){
   document.getElementById('progress-wrap').innerHTML='<div class="m1-tools">'
+    +(count?'<div class="m1-count"><b>'+count+'</b> <span>'+level+'</span></div>':'')
     +'<button type="button" class="m1-btn" onclick="'+onHint+'"'+(hintOff?' disabled':'')+'>💡 '+mt('hint')+'</button>'
     +'<button type="button" class="m1-btn m1-help" onclick="'+onInfo+'">ℹ️ '+mt('info')+'</button></div>';
 }
@@ -1932,9 +1941,9 @@ const M1={
   render(){
     const n=this.showing>=0?this.showing:this.idx;
     const total=this.puzzles.length,lvl=Math.min(2,Math.floor(n*3/total));
-    document.getElementById('hero-sub').textContent=mt('puzzle')+' '+(n+1)+' / '+total+' · '+mt('levels')[lvl];
+    document.getElementById('hero-sub').textContent='';
     document.getElementById('instruction').innerHTML=this.msg?this.text(this.msg):'';
-    drawTools(this.locked||this.hint>=2,'M1.cur.useHint()','M1.cur.intro()');
+    drawTools(this.locked||this.hint>=2,'M1.cur.useHint()','M1.cur.intro()',mt('puzzle')+' '+(n+1)+' / '+total,mt('levels')[lvl]);
     renderHud();
     const el=document.getElementById('board'),cs=cellSize();
     // +6 leaves room for the board's 3px border, so the last row is not cut off.
