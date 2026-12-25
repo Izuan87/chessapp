@@ -345,12 +345,12 @@ body.auth-ready .logout-btn{display:inline-block}
 .scv{font-family:'Fredoka One',cursive;font-size:1.25rem;color:#1a86bb;line-height:1}
 .scl{font-size:.6rem;color:#888;margin-top:1px}
 .sttl{font-weight:800;font-size:.72rem;color:#888;text-transform:uppercase;letter-spacing:.6px;margin-bottom:5px}
-.pbgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.pbgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .pbc{background:#f7f9fc;border:1px solid #e8edf2;border-radius:8px;padding:7px 4px;text-align:center}
 .pbc img{width:30px;height:30px;object-fit:contain;filter:drop-shadow(0 1px 3px rgba(0,0,0,.3))}
 .pbc .pn{font-size:.62rem;color:#1a86bb;font-weight:800;margin-top:2px}
 .pbc .ps{font-size:.58rem;color:#888}
-.mrow{display:flex;gap:6px;justify-content:space-between}
+.mrow{display:flex;gap:6px;justify-content:space-between;margin-bottom:12px}
 .mc{flex:1;min-width:0;background:#f7f9fc;border:2px solid #e8edf2;border-radius:8px;padding:8px 4px;text-align:center;transition:all .2s}
 .mc.earned{border-color:#2b9fd8;background:#e3f4fd}
 .mc.current{border-color:#FFD700;background:#fff8e1;box-shadow:0 0 0 2px #FFD700;position:relative}
@@ -384,7 +384,7 @@ body.auth-ready .logout-btn{display:inline-block}
   .dbhdr{padding:5px 8px 5px 14px;margin-bottom:8px}
   .dbhdr h2{font-size:1.15rem;white-space:nowrap}
   .mshow{padding:8px 12px;margin-bottom:8px}
-  .srow,.pbgrid{margin-bottom:8px}
+  .srow,.mrow{margin-bottom:8px}
   .pbc{padding:5px 2px}
   .pdash{padding-bottom:12px}
 }
@@ -399,7 +399,7 @@ body.auth-ready .logout-btn{display:inline-block}
 @media (max-height:480px) and (min-width:560px){
   .pdash{max-width:760px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto auto 1fr;column-gap:16px;align-content:start}
   .dbhdr{grid-column:1/-1}
-  #db-mshow{grid-area:2/1}#db-prog{grid-area:3/1}#db-milestones-title{grid-area:4/1}#db-milestones{grid-area:5/1;align-self:start}
+  #db-mshow{grid-area:2/1}#db-prog{grid-area:3/1}#db-milestones-title{grid-area:4/1}#db-milestones{grid-area:5/1;align-self:start;margin-bottom:0}
   #db-pieces-title{grid-area:2/2}#db-pieces{grid-area:2/2/6/3;margin-top:22px;align-self:start}
 }
 </style>
@@ -542,10 +542,10 @@ body.auth-ready .logout-btn{display:inline-block}
     <div id="db-mshow" class="mshow"></div>
     <div id="db-prog" class="pgwrap"></div>
     <div class="srow" id="db-stats"></div>
-    <div class="sttl" id="db-pieces-title">Pieces Played</div>
-    <div class="pbgrid" id="db-pieces"></div>
     <div class="sttl" id="db-milestones-title">Medal Milestones</div>
     <div class="mrow" id="db-milestones"></div>
+    <div class="sttl" id="db-pieces-title">Pieces Played</div>
+    <div class="pbgrid" id="db-pieces"></div>
   </div>
 </div>
 
@@ -746,7 +746,7 @@ const I18N={
     wrongMoves:'3 wrong moves',newPuzzleIn:'New puzzle in'
   },
   BM:{
-    navHome:'Laman Utama',navLogout:'Log Keluar',navLang:'Bahasa',langAsk:'Pilih bahasa anda',logoutAsk:'Anda pasti mahu keluar?',yes:'Ya',no:'Tidak',navDashboard:'Papan Pemuka',topDashboard:'Papan Pemuka',
+    navHome:'Laman Utama',navLogout:'Log Keluar',navLang:'Bahasa',langAsk:'Pilih bahasa anda',logoutAsk:'Anda pasti mahu keluar?',yes:'Ya',no:'Tidak',navDashboard:'Dashboard',topDashboard:'Dashboard',
     heroHomeTitle:'Jom main catur!',
     heroHomeSub:'Belajar setiap buah catur melalui puzzles seronok tanpa had.',
     heroPuzzles:'Puzzles',heroUnlimited:'Cabaran tanpa had!',
@@ -754,7 +754,7 @@ const I18N={
     puzzle:'Puzzles',obstacle:'halangan',obstacles:'halangan',
     selectPiece:'Pilih satu buah untuk mula!',choosePiece:'Pilih kad buah di atas untuk bermain!',
     gotIt:'Faham!',beginnerModules:'Modul Permulaan',advModules:'Modul Pertengahan',
-    myDashboard:'Papan Pemuka Saya',piecesPlayed:'Bintang Setiap Modul',medalMilestones:'Pencapaian Pingat',
+    myDashboard:'Dashboard Saya',piecesPlayed:'Bintang Setiap Modul',medalMilestones:'Pencapaian Pingat',
     goodTry:'Cuba lagi!',wellDone:'Syabas!',perfect:'Sempurna!',
     nextPuzzleIn:'Puzzle seterusnya dalam',oops:'Alamak! Jangan putus asa!',
     wrongMoves:'3 langkah salah',newPuzzleIn:'Puzzle baru dalam'
