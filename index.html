@@ -5,29 +5,24 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Catur Cilik</title>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 /* ── RESET & BASE ── */
 *{box-sizing:border-box;margin:0;padding:0;touch-action:manipulation}
 html,body{width:100%;height:100%;overflow:hidden}
 body{font-family:'Segoe UI','Nunito',sans-serif;background:#e8edf2;color:#333;display:flex;flex-direction:column;align-items:center;overflow:hidden}
-body.auth-locked{justify-content:center}
-body.auth-locked #topnav,
-body.auth-locked #hero,
-body.auth-locked #result-banner,
-body.auth-locked #main-area{display:none}
 
 /* ── LOGIN ── */
 #login-screen{
   position:fixed;inset:0;display:none;align-items:center;justify-content:center;
-  padding:24px;background:radial-gradient(circle at top,#66c5ef 0%,#2b9fd8 38%,#1a86bb 100%);
+  padding:24px;background:rgba(0,0,0,.55);backdrop-filter:blur(8px);overflow:auto;
   z-index:500;
 }
 #login-screen.active{display:flex}
 .login-shell{
   width:min(100%,420px);background:rgba(255,255,255,.96);border-radius:20px;
-  padding:28px 24px 22px;box-shadow:0 20px 70px rgba(0,0,0,.28);text-align:center;
+  padding:28px 24px 22px;box-shadow:0 20px 70px rgba(0,0,0,.28);text-align:center;position:relative;margin:auto;
 }
+.login-close{position:absolute;top:10px;right:10px;width:44px;height:44px;border:0;border-radius:50%;background:#e8edf2;color:#445;font-size:1.1rem;cursor:pointer}
 .login-logo{margin-bottom:4px}
 .logo-lockup{position:relative;display:inline-block;margin-top:38px}
 /* Each "i" in Cilik is a bishop; the real letters stay in the text for screen readers and copying */
@@ -95,6 +90,13 @@ body.auth-locked #main-area{display:none}
 .login-foot{margin-top:10px;font-size:.72rem;color:#7b8791;line-height:1.45}
 .logout-btn{padding:5px 12px;display:none}
 body.auth-ready .logout-btn{display:inline-block}
+/* Log In and Sign Up in the header; hidden once someone is logged in */
+body.auth-ready .account-btn{display:none!important}
+.account-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-family:'Nunito','Segoe UI',sans-serif;font-size:.84rem;font-weight:800;text-decoration:none;white-space:nowrap}
+.account-btn svg{display:none}
+#btn-signup{background:#f0a500;border-color:#f0a500;color:#3d2a00}
+#btn-signup:hover{background:#ffb71c}
+@media (max-width:480px){#btn-login span{display:none}#btn-login svg{display:block}.account-btn{font-size:.78rem}}
 
 @media (max-width:640px){
   #login-screen{padding:18px}
@@ -468,8 +470,9 @@ body.auth-ready .logout-btn{display:inline-block}
 <body>
 <div class="stars-bg" id="stars-bg-el"></div>
 
-<div id="login-screen" class="active">
+<div id="login-screen" role="dialog" aria-modal="true" aria-label="Log In">
   <div class="login-shell">
+    <button type="button" class="login-close" id="login-close" onclick="closeLogin()" aria-label="Close">✕</button>
     <div class="login-logo">
       <div class="logo-lockup">
         <div class="logo-kids-text"><span class="logo-c1">Catur</span><span class="logo-c2"> C<span class="logo-i">i</span><svg class="logo-bishop" viewBox="0 0 13 35" aria-hidden="true" focusable="false" fill="currentColor"><circle cx="6.500" cy="3.700" r="3.600"/><path d="M6.500 8.300 3.500 12.200c-.2.300-.3.600-.3.900v14.700H1.900c-.8 0-1.400.6-1.400 1.400v4.400c0 .8.600 1.400 1.400 1.400h9.200c.8 0 1.400-.6 1.400-1.400v-4.400c0-.8-.6-1.400-1.400-1.400H9.800V13.100c0-.3-.1-.6-.3-.9z"/></svg>l<span class="logo-i">i</span><svg class="logo-bishop" viewBox="0 0 13 35" aria-hidden="true" focusable="false" fill="currentColor"><circle cx="6.500" cy="3.700" r="3.600"/><path d="M6.500 8.300 3.500 12.200c-.2.300-.3.600-.3.900v14.700H1.900c-.8 0-1.400.6-1.400 1.400v4.400c0 .8.600 1.400 1.400 1.400h9.200c.8 0 1.400-.6 1.400-1.400v-4.400c0-.8-.6-1.400-1.400-1.400H9.800V13.100c0-.3-.1-.6-.3-.9z"/></svg>k</span></div>
@@ -480,11 +483,11 @@ body.auth-ready .logout-btn{display:inline-block}
     <!-- <div class="login-sub">Log in to continue learning chess. Your access stays active for 24 hours before a new login is required.</div> -->
     <form class="login-form" id="login-form">
       <div class="login-field">
-        <label for="login-username">Username</label>
+        <label for="login-username" id="login-user-label">Username</label>
         <input id="login-username" name="username" type="text" autocomplete="username" required>
       </div>
       <div class="login-field">
-        <label for="login-password">Password</label>
+        <label for="login-password" id="login-pass-label">Password</label>
         <div class="password-wrap">
           <input id="login-password" name="password" type="password" autocomplete="current-password" required>
           <button id="toggle-password" class="password-toggle" type="button" aria-label="Show password" title="Show password">👁</button>
@@ -492,8 +495,8 @@ body.auth-ready .logout-btn{display:inline-block}
       </div>
       <div class="login-status" id="login-status"></div>
       <button class="login-submit" id="login-submit" type="submit">Log In</button>
-      <div class="login-divider">atau</div>
-      <a class="login-subscribe" id="btn-login-subscribe" href="/subs/">Daftar</a>
+      <div class="login-divider" id="login-or">or</div>
+      <a class="login-subscribe" id="btn-login-subscribe" href="/subs/">Sign Up</a>
     </form>
     </div>
 </div>
@@ -505,6 +508,8 @@ body.auth-ready .logout-btn{display:inline-block}
     <button class="nav-btn" id="btn-nav-home" onclick="G.goHome()" aria-label="Home" data-tip="Home"><svg class="nav-home-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.8V21h14V9.8"></path><path d="M10 21v-6h4v6"></path></svg></button>
     <button class="nav-btn logout-btn" id="btn-logout" type="button" onclick="askLogout()" aria-label="Logout" data-tip="Logout"><svg class="nav-home-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="M16 17l5-5-5-5"></path><path d="M21 12H9"></path></svg></button>
     <button class="nav-btn" id="btn-lang" type="button" onclick="askLanguage()" aria-label="Language" data-tip="Language"><svg class="nav-home-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18"></path><path d="M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"></path></svg></button>
+    <button class="nav-btn account-btn" id="btn-login" type="button" onclick="askLogin()" aria-label="Log In"><svg class="nav-home-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"></path></svg><span>Log In</span></button>
+    <a class="nav-btn account-btn" id="btn-signup" href="/subs/">Sign Up</a>
   </div>
 </div>
 
@@ -683,28 +688,16 @@ const Auth={
     const delay=Math.max(0,expiresAt-Date.now());
     this.expiryTimer=setTimeout(()=>{
       this.clearCache();
-      this.lock('Session expired after 24 hours. Please log in again.');
+      this.showAccount(false); // the game goes on without a login
     },delay);
   },
-  lock(message){
-    document.body.classList.add('auth-locked');
-    document.body.classList.remove('auth-ready');
-    const screen=document.getElementById('login-screen');
-    if(screen)screen.classList.add('active');
-    if(message)this.setStatus(message,false);
-  },
-  unlock(){
-    document.body.classList.remove('auth-locked');
-    document.body.classList.add('auth-ready');
-    const screen=document.getElementById('login-screen');
-    if(screen)screen.classList.remove('active');
-    this.setStatus('',false);
-  },
+  // Playing never needs a login. This only switches the header between Log In / Sign Up and Logout.
+  showAccount(loggedIn){document.body.classList.toggle('auth-ready',loggedIn);},
   setBusy(isBusy){
     const submit=document.getElementById('login-submit');
     const username=document.getElementById('login-username');
     const password=document.getElementById('login-password');
-    if(submit){submit.disabled=isBusy;submit.textContent=isBusy?'Checking...':'Log In';}
+    if(submit){submit.disabled=isBusy;submit.textContent=isBusy?tr('checking'):tr('login');}
     if(username)username.disabled=isBusy;
     if(password)password.disabled=isBusy;
   },
@@ -743,16 +736,12 @@ const Auth={
     if(!cached)return false;
     this.user=cached;
     this.scheduleExpiry(cached.expiresAt);
-    this.unlock();
+    this.showAccount(true);
     return true;
   },
   logout(){
     this.clearCache();
-    this.lock('Session cleared. Please log in again.');
-    const form=document.getElementById('login-form');
-    if(form)form.reset();
-    const username=document.getElementById('login-username');
-    if(username)username.focus();
+    this.showAccount(false);
   },
   bind(){
     const form=document.getElementById('login-form');
@@ -774,17 +763,18 @@ const Auth={
       const userValue=username?username.value.trim():'';
       const passValue=password?password.value:'';
       if(!userValue||!passValue){
-        this.setStatus('Enter username and password.',false);
+        this.setStatus(tr('loginBoth'),false);
         return;
       }
       this.setBusy(true);
-      this.setStatus('Checking credentials...',true);
+      this.setStatus('',true);
       try{
         await this.login(userValue,passValue);
         form.reset();
-        this.unlock();
+        this.showAccount(true);
+        closeLogin();
       }catch(error){
-        this.lock(error.message||'Login failed.');
+        this.setStatus(error.message||tr('loginFailed'),false);
       }finally{
         this.setBusy(false);
       }
@@ -794,7 +784,7 @@ const Auth={
 
 const I18N={
   ENG:{
-    navHome:'Home',navLogout:'Logout',navLang:'Language',langAsk:'Choose your language',logoutAsk:'Are you sure you want to exit?',yes:'Yes',no:'No',navDashboard:'Achievements',topDashboard:'Achievements',
+    navHome:'Home',navLogout:'Logout',login:'Log In',signup:'Sign Up',user:'Username',pass:'Password',or:'or',checking:'Checking...',loginBoth:'Enter username and password.',loginFailed:'Login failed.',navLang:'Language',langAsk:'Choose your language',logoutAsk:'Are you sure you want to exit?',yes:'Yes',no:'No',navDashboard:'Achievements',topDashboard:'Achievements',
     heroHomeTitle:'Let\'s play chess',
     heroHomeSub:'Learn every chess piece through fun, unlimited puzzles.',
     heroPuzzles:'Puzzles',heroUnlimited:'Unlimited challenges!',
@@ -809,7 +799,7 @@ const I18N={
     wrongMoves:'3 wrong moves',
   },
   BM:{
-    navHome:'Laman Utama',navLogout:'Log Keluar',navLang:'Bahasa',langAsk:'Pilih bahasa anda',logoutAsk:'Anda pasti mahu keluar?',yes:'Ya',no:'Tidak',navDashboard:'Pencapaian',topDashboard:'Pencapaian',
+    navHome:'Laman Utama',navLogout:'Log Keluar',login:'Log Masuk',signup:'Daftar',user:'Nama pengguna',pass:'Kata laluan',or:'atau',checking:'Menyemak...',loginBoth:'Masukkan nama pengguna dan kata laluan.',loginFailed:'Log masuk gagal.',navLang:'Bahasa',langAsk:'Pilih bahasa anda',logoutAsk:'Anda pasti mahu keluar?',yes:'Ya',no:'Tidak',navDashboard:'Pencapaian',topDashboard:'Pencapaian',
     heroHomeTitle:'Jom main catur!',
     heroHomeSub:'Belajar setiap buah catur melalui puzzles seronok tanpa had.',
     heroPuzzles:'Puzzles',heroUnlimited:'Cabaran tanpa had!',
@@ -900,6 +890,10 @@ function applyLanguage(){
   }
   const navLogout=document.getElementById('btn-logout');
   if(navLogout){navLogout.setAttribute('aria-label',tr('navLogout'));navLogout.setAttribute('data-tip',tr('navLogout'));}
+  [['btn-signup','signup'],['login-submit','login'],['btn-login-subscribe','signup'],['login-user-label','user'],['login-pass-label','pass'],['login-or','or']]
+    .forEach(([id,key])=>{document.getElementById(id).textContent=tr(key);});
+  const navLogin=document.getElementById('btn-login');
+  navLogin.setAttribute('aria-label',tr('login'));navLogin.querySelector('span').textContent=tr('login');
   const navLang=document.getElementById('btn-lang');
   if(navLang){navLang.setAttribute('aria-label',tr('navLang'));navLang.setAttribute('data-tip',tr('navLang'));}
   if(navDash)navDash.textContent=tr('navDashboard');
@@ -2223,6 +2217,14 @@ const G={
   }
 };
 
+// Log In pop-up. It is optional: the X, Esc or a tap outside goes back to the game.
+function askLogin(){
+  Auth.setStatus('',false);SFX.card();show('login-screen');
+  document.getElementById('login-username').focus({preventScroll:true});
+}
+function closeLogin(){hide('login-screen');}
+document.getElementById('login-screen').addEventListener('click',e=>{if(e.target.id==='login-screen')closeLogin();});
+
 // Ask before logging out. Tapping outside the pop-up or pressing Esc means No.
 function askLogout(){
   document.getElementById('logout-question').textContent=tr('logoutAsk');
@@ -2242,7 +2244,7 @@ function askLanguage(){
 function pickLanguage(lang){hide('sc-lang');if(lang!==LANG)setLanguage(lang);}
 document.getElementById('sc-lang').addEventListener('click',e=>{if(e.target.id==='sc-lang')hide('sc-lang');});
 document.getElementById('sc-dashboard').addEventListener('click',e=>{if(e.target.id==='sc-dashboard')hide('sc-dashboard');});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeLogout();hide('sc-lang');hide('sc-dashboard');}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeLogin();closeLogout();hide('sc-lang');hide('sc-dashboard');}});
 
 function show(id){const el=document.getElementById(id);if(el)el.classList.add('active');}
 function hide(id){const el=document.getElementById(id);if(el)el.classList.remove('active');}
@@ -2258,7 +2260,7 @@ function launchConfetti(){
 
 (function(){
   Auth.bind();
-  if(!Auth.applyCachedSession())Auth.lock();
+  Auth.applyCachedSession();
   cleanLogoBackground();
   const s=document.getElementById('stars-bg-el');
   for(let i=0;i<60;i++){const d=document.createElement('div');d.className='star-bg-dot';const sz=1+Math.random()*2.5;d.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}vw;top:${Math.random()*100}vh;animation-delay:${Math.random()*3}s;animation-duration:${2+Math.random()*3}s`;s.appendChild(d);}
