@@ -805,8 +805,8 @@ const I18N={
     gotIt:'Got it!',beginnerModules:'Beginner Modules',advModules:'Intermediate Modules',
     myDashboard:'Achievements',piecesPlayed:'Stars by Module',medalMilestones:'Medal Milestones',
     goodTry:'Good try!',wellDone:'Well done!',perfect:'Perfect!',
-    nextPuzzleIn:'Next puzzle in',oops:'Oops! Don\'t give up!',
-    wrongMoves:'3 wrong moves',newPuzzleIn:'New puzzle in'
+    oops:'Oops! Don\'t give up!',
+    wrongMoves:'3 wrong moves',
   },
   BM:{
     navHome:'Laman Utama',navLogout:'Log Keluar',navLang:'Bahasa',langAsk:'Pilih bahasa anda',logoutAsk:'Anda pasti mahu keluar?',yes:'Ya',no:'Tidak',navDashboard:'Pencapaian',topDashboard:'Pencapaian',
@@ -820,8 +820,8 @@ const I18N={
     gotIt:'Faham!',beginnerModules:'Modul Permulaan',advModules:'Modul Pertengahan',
     myDashboard:'Pencapaian',piecesPlayed:'Bintang Setiap Modul',medalMilestones:'Pencapaian Pingat',
     goodTry:'Cuba lagi!',wellDone:'Syabas!',perfect:'Sempurna!',
-    nextPuzzleIn:'Puzzle seterusnya dalam',oops:'Alamak! Jangan putus asa!',
-    wrongMoves:'3 langkah salah',newPuzzleIn:'Puzzle baru dalam'
+    oops:'Alamak! Jangan putus asa!',
+    wrongMoves:'3 langkah salah',
   }
 };
 
@@ -2171,14 +2171,8 @@ const G={
   },
   fail(){
     S.active=false;S.streak=0;SFX.fail();
-    let fsecs=4;
-    const failSub=rookTalk('rb-fail',rookLine('fail'),tr('newPuzzleIn')+' '+fsecs+'s');
-    const failTimer=setInterval(()=>{
-      fsecs--;
-      failSub.textContent=tr('newPuzzleIn')+' '+fsecs+'s';
-      if(fsecs<=0){clearInterval(failTimer);G.clearBanner();G.replayPuzzle();}
-    },1000);
-    S._autoTimer=failTimer;
+    rookTalk('rb-fail',rookLine('fail'),'');
+    S._autoTimer=setTimeout(()=>{G.clearBanner();G.replayPuzzle();},4000);
   },
   remember(){S.hints=0;S.hintTo=null;S.last=null;S.first={pos:[...S.pos],stars:S.stars.map(s=>[...s])};},
   useHint(){
