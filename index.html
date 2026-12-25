@@ -214,6 +214,12 @@ body.auth-ready .logout-btn{display:inline-block}
 #board-wrap{display:flex;align-items:center;justify-content:center;flex:1;min-height:0;width:100%}
 #board{display:grid;grid-template-columns:repeat(8,1fr);border:3px solid #b58863;border-radius:4px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.25);max-width:100%;max-height:100%;aspect-ratio:1/1}
 #board.shake{animation:shake .4s}
+/* a-h and 1-8 sit outside the board, so pieces never cover them */
+#board-frame{display:grid;grid-template-columns:20px auto;grid-template-rows:auto 20px}
+#ranks,#files{display:flex;color:#6b4522;font-weight:800;font-size:.85rem;line-height:1}
+#ranks{flex-direction:column;margin-top:3px}
+#files{grid-column:2;margin-left:3px}
+#ranks span,#files span{flex:1;display:flex;align-items:center;justify-content:center}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
 #progress-wrap{display:flex;gap:5px;padding:4px 0 5px;align-items:center;justify-content:center;flex-wrap:wrap}
 .prog-dot{width:8px;height:8px;border-radius:50%;background:rgba(0,0,0,.15);border:2px solid rgba(0,0,0,.2);transition:all .3s}
@@ -294,8 +300,6 @@ body.auth-ready .logout-btn{display:inline-block}
 .cell.m1-escape{background:#7fd6a0!important;box-shadow:inset 0 0 0 3px #27ae60}
 .cell.m1-check{background:#e8604f!important;box-shadow:inset 0 0 0 3px #c0392b}
 .cell.m1-take{box-shadow:inset 0 0 0 4px #44e55c}
-.m1-rank,.m1-file{position:absolute;font-size:.58rem;font-weight:800;line-height:1;color:rgba(60,35,10,.7);pointer-events:none;z-index:1}
-.m1-rank{top:2px;left:3px}.m1-file{bottom:2px;right:3px}
 .m1-tools{display:flex;gap:10px;justify-content:center;padding:6px 0 2px}
 .m1-btn{min-height:44px;padding:8px 22px;border:0;border-radius:22px;background:#f0a500;color:#3d2a00;font-family:'Nunito','Segoe UI',sans-serif;font-weight:800;font-size:.9rem;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .m1-btn.m1-help{background:#2b9fd8;color:#fff;padding:8px 0;width:44px}
@@ -406,6 +410,33 @@ body.auth-ready .logout-btn{display:inline-block}
   #db-mshow{grid-area:2/1}#db-prog{grid-area:3/1}#db-milestones-title{grid-area:4/1}#db-milestones{grid-area:5/1;align-self:start;margin-bottom:0}
   #db-pieces-title{grid-area:2/2}#db-pieces{grid-area:2/2/6/3;margin-top:22px;align-self:start}
 }
+/* Computers and tablets, while playing: the header is one slim row and the hint buttons sit beside
+   the board, so the board gets the height */
+@media (min-width:700px){
+  body:has(#game-area.active) #hero{flex-direction:row;justify-content:center;flex-wrap:nowrap;gap:12px;padding:6px 16px}
+  body:has(#game-area.active) #hero-icon{display:flex;margin:0;min-height:0}
+  body:has(#game-area.active) #hero-icon img{width:34px;height:34px}
+  body:has(#game-area.active) #hero-title{display:block;font-size:1.3rem;margin:0;white-space:nowrap}
+  body:has(#game-area.active) #hero-sub{display:block;margin:0;white-space:nowrap}
+  body:has(#game-area.active) #hero-sub:empty{display:none}
+  body:has(#game-area.active) #hero-hud{flex-wrap:nowrap;margin-left:8px}
+  body:has(#game-area.active) #hero-hud>*{white-space:nowrap}
+}
+@media (min-width:700px) and (max-width:859px){
+  body:has(#game-area.active) #hero{gap:8px;padding:6px 10px}
+  body:has(#game-area.active) #hero-icon{display:none}
+  body:has(#game-area.active) #hero-hud{gap:6px;margin-left:4px}
+  body:has(#game-area.active) .hud-pill{padding:4px 8px;font-size:.74rem}
+  body:has(#game-area.active) #btn-dashboard-top{padding:7px 12px;font-size:.84rem}
+}
+/* Room beside the board: put the hint buttons there */
+@media (min-width:700px) and (min-aspect-ratio:5/4){
+  #main-area:has(#game-area.active){max-width:none}
+  #game-area{position:relative}
+  #progress-wrap{position:absolute;left:calc(50% + var(--board,400px)/2 + 30px);top:50%;transform:translateY(-50%)}
+  .m1-tools{flex-direction:column;align-items:center;padding:0}
+  #board-frame{padding-right:20px} /* keeps the board itself centred */
+}
 </style>
 </head>
 <body>
@@ -484,7 +515,7 @@ body.auth-ready .logout-btn{display:inline-block}
       <div id="instruction">Choose a piece card above to play!</div>
       <div id="result-banner" role="status" aria-live="polite"></div>
     </div>
-    <div id="board-wrap"><div id="board"></div></div>
+    <div id="board-wrap"><div id="board-frame"><div id="ranks" aria-hidden="true"></div><div id="board"></div><div id="files" aria-hidden="true"></div></div></div>
     <div id="progress-wrap"></div>
   </div>
 
@@ -1121,11 +1152,24 @@ function cellSize(){
   const topnavH=(document.getElementById('topnav')||{}).offsetHeight||44;
   const heroH=(document.getElementById('hero')||{}).offsetHeight||140;
   const feedbackH=(document.getElementById('feedback')||{}).offsetHeight||58;
-  const progressH=(document.getElementById('progress-wrap')||{}).offsetHeight||0;
+  // On wide screens the hint buttons are beside the board, so they take no height.
+  const tools=document.getElementById('progress-wrap');
+  const progressH=tools&&getComputedStyle(tools).position!=='absolute'?tools.offsetHeight:0;
   const reserved=topnavH+heroH+feedbackH+progressH+18;
-  const availableW=Math.max(240,((boardWrap&&boardWrap.clientWidth)?boardWrap.clientWidth:window.innerWidth)-8);
-  const availableH=Math.max(224,window.innerHeight-reserved);
+  // 20px on the left and bottom is for the 1-8 and a-h labels.
+  const availableW=Math.max(240,((boardWrap&&boardWrap.clientWidth)?boardWrap.clientWidth:window.innerWidth)-8-20);
+  const availableH=Math.max(168,window.innerHeight-reserved-20);
   return Math.max(24,Math.floor(Math.min(availableW,availableH)/8));
+}
+
+// Standard notation around the board: ranks 8-1 on the left, files a-h below.
+function drawCoordinates(cs){
+  const ranks=document.getElementById('ranks'),files=document.getElementById('files');
+  if(!ranks.firstChild){
+    for(let i=0;i<8;i++){ranks.appendChild(document.createElement('span')).textContent=8-i;files.appendChild(document.createElement('span')).textContent='abcdefgh'[i];}
+  }
+  ranks.style.height=files.style.width=(cs*8)+'px';
+  document.getElementById('game-area').style.setProperty('--board',(cs*8+6)+'px');
 }
 
 function renderHud(){
@@ -1144,6 +1188,7 @@ function render(){
   document.getElementById('progress-wrap').innerHTML='';
   const board=document.getElementById('board'),cs=cellSize();
   board.style.width=(cs*8+6)+'px';board.style.height=(cs*8+6)+'px'; // +6 for the 3px border
+  drawCoordinates(cs);
   const piece=PIECES[S.pieceIdx],[pr,pc]=S.pos;
   const isStar=(r,c)=>S.stars.some(s=>s[0]===r&&s[1]===c)&&!S.collecting.has(r+','+c);
   const isObs=(r,c)=>S.obstacles.some(o=>o[0]===r&&o[1]===c);
@@ -1670,6 +1715,7 @@ const M1={
     const el=document.getElementById('board'),cs=cellSize();
     // +6 leaves room for the board's 3px border, so the last row is not cut off.
     el.style.width=(cs*8+6)+'px';el.style.height=(cs*8+6)+'px';
+    drawCoordinates(cs);
     const inCheck=Chess1.inCheck(this.board,false),[af,at]=this.answer();
     el.innerHTML='';
     for(let i=0;i<64;i++){
@@ -1689,8 +1735,6 @@ const M1={
         img.className='piece-img';img.src=ASSETS[PIECE_ASSET[p]];img.alt=PIECE_ASSET[p].replace('_',' ');
         cell.appendChild(img);
       }
-      if(c===0)cell.insertAdjacentHTML('beforeend','<span class="m1-rank">'+(8-r)+'</span>');
-      if(r===7)cell.insertAdjacentHTML('beforeend','<span class="m1-file">'+'abcdefgh'[c]+'</span>');
       el.appendChild(cell);
     }
   }
