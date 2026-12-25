@@ -261,6 +261,18 @@ body.auth-ready .logout-btn{display:inline-block}
 }
 .hb-card-badge.soon{background:#e0e0e0;color:#999}
 .hb-card-badge.new{background:#27ae60}
+/* Mate in 1 */
+.cell.m1-last{background:#f6e27a!important}
+.cell.m1-hint{background:#ffd700!important;box-shadow:inset 0 0 0 3px #f0a500;animation:glow-star .8s ease-in-out infinite}
+.cell.m1-escape{background:#7fd6a0!important;box-shadow:inset 0 0 0 3px #27ae60}
+.cell.m1-check{background:#e8604f!important;box-shadow:inset 0 0 0 3px #c0392b}
+.cell.m1-take{box-shadow:inset 0 0 0 4px #44e55c}
+.m1-rank,.m1-file{position:absolute;font-size:.58rem;font-weight:800;line-height:1;color:rgba(60,35,10,.7);pointer-events:none;z-index:1}
+.m1-rank{top:2px;left:3px}.m1-file{bottom:2px;right:3px}
+.m1-tools{display:flex;gap:10px;justify-content:center;padding:6px 0 2px}
+.m1-btn{min-height:44px;padding:8px 22px;border:0;border-radius:22px;background:#f0a500;color:#3d2a00;font-family:'Nunito','Segoe UI',sans-serif;font-weight:800;font-size:.9rem;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.m1-btn.m1-help{background:#2b9fd8;color:#fff;padding:8px 0;width:44px}
+.m1-btn:disabled{opacity:.45;cursor:default}
 .hb-card-icon-emoji{font-size:2.8rem;line-height:1;margin-bottom:6px}
 
 /* ── OVERLAYS (learn + dashboard) ── */
@@ -773,7 +785,9 @@ function applyLanguage(){
   if(gotItBtn)gotItBtn.innerHTML=tr('gotIt')+' &#128077;';
 
   const gameActive=document.getElementById('game-area').classList.contains('active');
-  if(gameActive&&S.pieceId){
+  if(gameActive&&S.mode==='mate1'){
+    M1.header();
+  }else if(gameActive&&S.pieceId){
     document.getElementById('hero-title').textContent=pieceName(S.pieceId)+' '+tr('heroPuzzles');
     document.getElementById('hero-sub').textContent='';
   }else{
@@ -1012,6 +1026,7 @@ GP.load();
 
 // ── Game State ────────────────────────────────────────────────────────
 const S={
+  mode:'piece',
   pieceId:null,pieceIdx:0,
   score:0,lives:3,streak:0,
   pos:[0,0],stars:[],obstacles:[],obsPieces:[],
@@ -1051,7 +1066,22 @@ function cellSize(){
   return Math.max(24,Math.floor(Math.min(availableW,availableH)/8));
 }
 
+function renderHud(){
+  const livesStr='\u2764\ufe0f'.repeat(S.lives)+'\ud83d\udda4'.repeat(3-S.lives);
+  document.getElementById('lives-display').textContent=livesStr;
+  const totalStars=(GP.data&&GP.data.totalStars)||0;
+  const totalSteps=(GP.data&&GP.data.totalSteps)||0;
+  const med=GP.data?GP.medal():{icon:'\uD83E\uDD49',name:'Beginner'};
+  document.getElementById('medal-display').textContent=med.icon+' '+med.name;
+  document.getElementById('stars-left').textContent='\u2B50 '+totalStars+' '+(LANG==='BM'?'mata':'points');
+  document.getElementById('steps-left').textContent='🚶 '+totalSteps+' '+(LANG==='BM'?'langkah':'steps');
+  document.getElementById('score-display').style.display='none';
+  document.getElementById('streak-display').style.display='none';
+}
+
 function render(){
+  if(S.mode==='mate1'){M1.render();return;}
+  document.getElementById('progress-wrap').innerHTML='';
   const board=document.getElementById('board'),cs=cellSize();
   board.style.width=(cs*8)+'px';board.style.height=(cs*8)+'px';
   const piece=PIECES[S.pieceIdx],[pr,pc]=S.pos;
@@ -1086,17 +1116,7 @@ function render(){
     if(S.sel&&isMove(r,c)&&!isObs(r,c))cell.classList.add('highlight');
     board.appendChild(cell);
   }
-  // HUD
-  const livesStr='\u2764\ufe0f'.repeat(S.lives)+'\ud83d\udda4'.repeat(3-S.lives);
-  document.getElementById('lives-display').textContent=livesStr;
-  const totalStars=(GP.data&&GP.data.totalStars)||0;
-  const totalSteps=(GP.data&&GP.data.totalSteps)||0;
-  const med=GP.data?GP.medal():{icon:'\uD83E\uDD49',name:'Beginner'};
-  document.getElementById('medal-display').textContent=med.icon+' '+med.name;
-  document.getElementById('stars-left').textContent='\u2B50 '+totalStars+' '+(LANG==='BM'?'mata':'points');
-  document.getElementById('steps-left').textContent='🚶 '+totalSteps+' '+(LANG==='BM'?'langkah':'steps');
-  document.getElementById('score-display').style.display='none';
-  document.getElementById('streak-display').style.display='none';
+  renderHud();
   document.getElementById('puzzle-label').textContent='';
   document.getElementById('instruction').innerHTML=getInstr(piece.id);
   S._lastStars=S.stars.length;
@@ -1288,12 +1308,339 @@ function showCurrentMedalMilestone(){
 
 function closeMilestone(){hide('sc-milestone');}
 
+// ── Advanced Module: Mate in 1 ────────────────────────────────────────
+// Each entry is [board (FEN piece placement), solution move]. White always moves.
+// Every puzzle has exactly one checkmating move. 1-20 easy, 21-40 medium, 41-60 hard.
+const MATE1_PUZZLES=[
+  ['k1K5/3NR3/8/8/2p5/8/8/8','d7b6'],
+  ['8/8/1B2B3/6p1/8/7N/2K5/k7','b6d4'],
+  ['8/1p4N1/6p1/8/8/K7/5R2/k7','f2f1'],
+  ['8/5R1p/2pp4/8/8/3B4/k1K5/8','f7a7'],
+  ['8/8/3Q4/8/8/5K2/8/5k2','d6d1'],
+  ['6kB/8/p5K1/8/8/8/3Q4/8','d2d8'],
+  ['8/8/8/5R2/k7/7P/1KR5/8','c2c4'],
+  ['4K3/4R3/5p2/6R1/4p3/8/7k/8','e7h7'],
+  ['8/8/8/8/8/8/k1K5/6Q1','g1a7'],
+  ['8/8/8/8/8/5K2/5N1Q/5k2','h2h1'],
+  ['4k3/1R6/8/7R/1p6/1K6/8/8','h5h8'],
+  ['5k2/4N3/3K4/8/p7/8/Q7/8','a2g8'],
+  ['8/2p5/K7/8/1R6/7R/8/k7','h3a3'],
+  ['8/4p3/P6K/8/7k/8/3R4/6R1','d2h2'],
+  ['8/8/8/8/3R2p1/4K3/2P4R/5k2','d4d1'],
+  ['1k2N2R/p1p5/5p2/1K6/8/8/8/8','e8d6'],
+  ['5Q2/7p/8/8/4B3/8/8/2k1K3','f8a3'],
+  ['k7/p7/8/6K1/2Q1p1p1/P7/8/8','c4c8'],
+  ['8/1Q5B/8/8/8/4K3/8/2k5','b7b1'],
+  ['2R5/kp6/2p5/pQ6/8/8/7K/8','b5a5'],
+  ['6k1/5ppp/8/8/8/1Q6/3n1BPP/6K1','b3b8'],
+  ['6k1/5ppp/8/8/n5QN/8/5PPP/7K','g4c8'],
+  ['6k1/6pp/4P3/8/6n1/P1RB3r/2P5/2K5','c3c8'],
+  ['6kb/3N1ppp/4p3/8/4B2R/8/P7/2K5','e4h7'],
+  ['7k/6pp/5p2/7p/3n2Q1/5PP1/5B2/6K1','g4c8'],
+  ['1k6/ppp3N1/3B4/4bR2/8/8/PPP5/2K5','f5f8'],
+  ['6k1/5ppp/8/6Q1/7p/3N4/PPP3q1/1K6','g5d8'],
+  ['n6k/5ppp/2R5/1P5Q/8/1N6/P1P5/1K6','c6c8'],
+  ['1k3b2/pp5N/2pR4/6Q1/8/P4r2/1PP1P3/1K6','g5d8'],
+  ['1k1N3Q/pppp4/7b/8/8/8/5PP1/7K','d8c6'],
+  ['2k3r1/p1pR4/1p6/4Q3/8/8/5PPP/7K','e5c7'],
+  ['6k1/5ppp/6Qr/8/R2b4/8/5P1P/6K1','a4a8'],
+  ['1R3Nk1/B4ppp/2b5/8/5p2/8/1PP5/2K5','f8d7'],
+  ['6k1/1N4pp/3P1pQ1/8/3b4/6P1/5P1P/7K','g6e8'],
+  ['R3N1k1/2r2pp1/7p/3n4/8/8/PPP5/1K6','e8f6'],
+  ['7k/p4pp1/8/5Q2/8/6n1/4RPPP/6K1','e2e8'],
+  ['1QN3k1/6pp/p4p2/8/8/5PP1/7P/4n1K1','c8d6'],
+  ['N1k3b1/ppp5/8/4Q3/8/R1r5/P1P5/1K6','e5e8'],
+  ['4QB1k/5ppp/8/8/8/5P2/4r1PP/7K','f8e7'],
+  ['6kq/N4p1p/4R3/8/3Q4/8/5PPP/6K1','e6e8'],
+  ['7k/4R3/6p1/3r1R1B/7N/r4P1P/6P1/4n1K1','f5f8'],
+  ['r1k5/ppp1R1q1/8/Q7/5B2/2N3P1/5P2/7K','a5c7'],
+  ['3r2k1/3Q2pp/1B2N1p1/8/8/4r3/5PPP/1b4K1','d7g7'],
+  ['6k1/2n2pp1/5pNQ/1r6/B7/8/PPPr4/2K5','h6h8'],
+  ['rk4N1/ppp5/2Q5/2p5/8/3R4/4qPP1/2b4K','d3d8'],
+  ['5N1k/1r2Rp1p/6p1/p2q4/2n4Q/8/5PPP/7K','h4h7'],
+  ['1Q1N2k1/5ppp/1p1RP2q/8/8/8/2r2PPP/n5K1','d8c6'],
+  ['3r2k1/4Qppp/5p2/6pb/r4B2/8/5PPP/N5K1','e7d8'],
+  ['5r1k/5R1N/5ppR/8/7p/5rPP/4PP2/b4BK1','h7f6'],
+  ['7k/3r1Qpp/7P/7B/8/1PP2r1R/P3n3/1K6','h6g7'],
+  ['3N3k/1n2Rp1p/4r3/3P4/8/4rPQ1/B5PP/6K1','d8f7'],
+  ['6k1/2pR1pp1/7p/1r1NbQ2/7r/2P5/PPB5/1K6','d7d8'],
+  ['R4B1k/5ppp/8/P7/2r2p1P/PN6/1PP4r/1K2n3','f8c5'],
+  ['1kN4R/p1p5/8/1n6/1q6/1P2QP2/6PP/7K','c8d6'],
+  ['6k1/1B4pp/8/1P6/2r1Q3/7P/n1R2PPr/6K1','e4e8'],
+  ['7k/1Q6/1p3ppp/8/8/R3N1P1/1r2qP1P/6K1','a3a8'],
+  ['4Nqk1/5p2/2B3pQ/6r1/1P6/P7/PPP5/2K1R1n1','e8f6'],
+  ['3q2k1/5R2/5p2/8/7Q/3n1B2/PPP5/1K6','h4h7'],
+  ['2QB2k1/5p1p/6p1/8/N1p2qr1/8/5PPP/6K1','d8f6'],
+  ['2k5/2p5/p7/4Q3/4B2N/1q6/P4PPP/r3n2K','e5e8']
+];
+
+const MATE1_I18N={
+  ENG:{
+    title:'Mate in 1',desc:'Find the single move\nthat checkmates the King',
+    levels:['Easy','Medium','Hard'],puzzle:'Puzzle',
+    instr:'You are White. Find <b>checkmate</b> in one move!',
+    hint:'Hint',hintPiece:'Try moving the <b>glowing piece</b>!',hintSquare:'Move it to the <b>gold square</b>!',
+    noCheck:'The King is not attacked. Find a move that gives <b>check</b>!',
+    escape:'Check! But the King can still <b>run away</b>.',
+    capture:'Check! But Black can <b>capture</b> your piece.',
+    block:'Check! But Black can <b>block</b> the attack.',
+    solution:'This is the checkmate. Look closely!',
+    failSub:'Watch the answer, then try again',
+    won:['Good job!','Well done!','Checkmate!'],
+    allDone:'You solved all 60 puzzles!',
+    introTag:'Trap the King to win!',
+    introDesc:'<b>Checkmate</b> means the King is attacked and Black cannot:<br>1. Move the King to a safe square<br>2. Capture the attacker<br>3. Block the attack',
+    introFact:'🌟 Tap a white piece, then tap where it should go!',
+    dash:'solved'
+  },
+  BM:{
+    title:'Mat 1 Langkah',desc:'Cari satu langkah\nuntuk mat Raja lawan',
+    levels:['Mudah','Sederhana','Sukar'],puzzle:'Puzzle',
+    instr:'Anda Putih. Cari <b>mat</b> dalam satu langkah!',
+    hint:'Petunjuk',hintPiece:'Cuba gerakkan <b>buah yang bercahaya</b>!',hintSquare:'Gerakkan ke <b>petak emas</b>!',
+    noCheck:'Raja belum diserang. Cari langkah yang memberi <b>syah</b>!',
+    escape:'Syah! Tapi Raja masih boleh <b>lari</b>.',
+    capture:'Syah! Tapi Hitam boleh <b>tangkap</b> buah anda.',
+    block:'Syah! Tapi Hitam boleh <b>halang</b> serangan.',
+    solution:'Inilah langkah mat. Perhatikan!',
+    failSub:'Lihat jawapan, kemudian cuba lagi',
+    won:['Bagus!','Syabas!','Mat!'],
+    allDone:'Anda selesaikan semua 60 puzzle!',
+    introTag:'Perangkap Raja untuk menang!',
+    introDesc:'<b>Mat</b> bermaksud Raja diserang dan Hitam tidak boleh:<br>1. Gerakkan Raja ke petak selamat<br>2. Tangkap buah yang menyerang<br>3. Halang serangan itu',
+    introFact:'🌟 Ketik buah putih, kemudian ketik petak tujuannya!',
+    dash:'selesai'
+  }
+};
+function mt(key){return (MATE1_I18N[LANG]||MATE1_I18N.ENG)[key];}
+
+// Small chess rules engine. Board = 64 chars, index 0 = a8. '' = empty square.
+const Chess1={
+  parse(fen){
+    const b=[];
+    for(const ch of fen){if(ch==='/')continue;if(ch>='1'&&ch<='8')for(let i=0;i<+ch;i++)b.push('');else b.push(ch);}
+    return b;
+  },
+  sq(name){return (8-(+name[1]))*8+(name.charCodeAt(0)-97);},
+  white(p){return p!==''&&p===p.toUpperCase();},
+  DIR:{r:[[-1,0],[1,0],[0,-1],[0,1]],b:[[-1,-1],[-1,1],[1,-1],[1,1]],n:[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]},
+  // Squares a piece can go to, before checking the safety of its own King.
+  targets(b,from,attacksOnly){
+    const p=b[from],w=this.white(p),t=p.toLowerCase(),r=from>>3,c=from&7,out=[];
+    const ok=(y,x)=>y>=0&&y<8&&x>=0&&x<8;
+    if(t==='p'){
+      const d=w?-1:1;
+      for(const dc of[-1,1])if(ok(r+d,c+dc)){
+        const q=b[(r+d)*8+c+dc];
+        if(attacksOnly||(q!==''&&this.white(q)!==w))out.push((r+d)*8+c+dc);
+      }
+      if(!attacksOnly&&ok(r+d,c)&&b[(r+d)*8+c]===''){
+        out.push((r+d)*8+c);
+        if(r===(w?6:1)&&b[(r+2*d)*8+c]==='')out.push((r+2*d)*8+c);
+      }
+      return out;
+    }
+    const dirs=t==='r'?this.DIR.r:t==='b'?this.DIR.b:t==='n'?this.DIR.n:this.DIR.r.concat(this.DIR.b);
+    const slide=t==='r'||t==='b'||t==='q';
+    for(const[dr,dc]of dirs){
+      let y=r+dr,x=c+dc;
+      while(ok(y,x)){
+        const q=b[y*8+x];
+        if(q===''||attacksOnly||this.white(q)!==w)out.push(y*8+x);
+        if(q!==''||!slide)break;
+        y+=dr;x+=dc;
+      }
+    }
+    return out;
+  },
+  attackers(b,sq,byWhite){
+    const out=[];
+    for(let i=0;i<64;i++)if(b[i]!==''&&this.white(b[i])===byWhite&&this.targets(b,i,true).includes(sq))out.push(i);
+    return out;
+  },
+  inCheck(b,white){return this.attackers(b,b.indexOf(white?'K':'k'),!white).length>0;},
+  move(b,from,to){const n=b.slice();n[to]=n[from];n[from]='';return n;},
+  legal(b,from){const w=this.white(b[from]);return this.targets(b,from,false).filter(to=>!this.inCheck(this.move(b,from,to),w));},
+  // After White's move: is it mate, and if not, what is Black's way out?
+  judge(b){
+    if(!this.inCheck(b,false))return{mate:false,reason:'noCheck',squares:[]};
+    const k=b.indexOf('k'),runs=this.legal(b,k);
+    if(runs.length)return{mate:false,reason:'escape',squares:runs};
+    const atk=this.attackers(b,k,true);
+    for(const want of['capture','block'])for(let i=0;i<64;i++){
+      if(b[i]===''||this.white(b[i])||i===k)continue;
+      const hit=this.legal(b,i).filter(to=>want==='capture'?atk.includes(to):!atk.includes(to));
+      if(hit.length)return{mate:false,reason:want,squares:[i,hit[0]]};
+    }
+    return{mate:true,reason:'',squares:[]};
+  }
+};
+
+const PIECE_ASSET={P:'White_Pawn',R:'White_Rook',B:'White_Bishop',N:'White_knight',Q:'White_Queen',K:'White_King',
+  p:'Black_Pawn',r:'Black_Rook',b:'Black_Bishop',n:'Black_Knight',q:'Black_Queen',k:'Black_King'};
+
+const M1={
+  KEY:'caturcilik_mate1_v1',
+  idx:0,solved:0,seenIntro:false,
+  board:[],sel:-1,moves:[],last:[],marks:[],hint:0,locked:false,msg:'',_t:null,
+  load(){
+    try{
+      const d=JSON.parse(localStorage.getItem(this.KEY)||'{}');
+      this.idx=Math.min(MATE1_PUZZLES.length-1,Math.max(0,parseInt(d.idx,10)||0));
+      this.solved=Math.min(MATE1_PUZZLES.length,Math.max(0,parseInt(d.solved,10)||0));
+      this.seenIntro=!!d.seenIntro;
+    }catch(e){}
+  },
+  save(){try{localStorage.setItem(this.KEY,JSON.stringify({idx:this.idx,solved:this.solved,seenIntro:this.seenIntro}));}catch(e){}},
+  stop(){if(this._t){clearTimeout(this._t);this._t=null;}},
+  later(fn,ms){this.stop();this._t=setTimeout(()=>{this._t=null;if(S.mode==='mate1')fn();},ms);},
+  start(){
+    SFX.pieceSelect();
+    this.load();
+    S.mode='mate1';S.streak=0;S.score=0;
+    document.getElementById('home-area').classList.remove('active');
+    document.getElementById('game-area').classList.add('active');
+    syncTopnavBrand();renderMedalBar();
+    this.header();
+    this.setup();
+    if(!this.seenIntro){this.seenIntro=true;this.save();this.intro();}
+  },
+  header(){
+    document.getElementById('hero-icon').innerHTML='<img src="'+ASSETS.Black_King+'" alt="'+mt('title')+'">';
+    document.getElementById('hero-title').textContent=mt('title');
+  },
+  intro(){
+    document.getElementById('lm-img').src=ASSETS.Black_King;
+    document.getElementById('lm-title').textContent=mt('title');
+    document.getElementById('lm-tagline').textContent=mt('introTag');
+    document.getElementById('lm-desc').innerHTML=mt('introDesc');
+    document.getElementById('lm-fact').innerHTML=mt('introFact');
+    document.getElementById('lm-diagram').innerHTML='';
+    show('sc-learn');
+  },
+  answer(){const m=MATE1_PUZZLES[this.idx][1];return[Chess1.sq(m.slice(0,2)),Chess1.sq(m.slice(2,4))];},
+  setup(){
+    this.stop();G.clearBanner();
+    this.board=Chess1.parse(MATE1_PUZZLES[this.idx][0]);
+    this.sel=-1;this.moves=[];this.last=[];this.marks=[];this.hint=0;this.locked=false;this.msg='instr';
+    S.fails=0;S.lives=3;S._moveCount=0;
+    render();SFX.card();
+  },
+  click(i){
+    if(this.locked)return;
+    const p=this.board[i];
+    if(this.sel>=0&&this.moves.includes(i)){this.play(this.sel,i);return;}
+    if(p!==''&&Chess1.white(p)&&i!==this.sel){
+      this.sel=i;this.moves=Chess1.legal(this.board,i);SFX.select();
+    }else{this.sel=-1;this.moves=[];}
+    render();
+  },
+  play(from,to){
+    const before=this.board;
+    this.locked=true;
+    this.board=Chess1.move(before,from,to);
+    this.sel=-1;this.moves=[];this.last=[from,to];
+    S._moveCount=(S._moveCount||0)+1;
+    const res=Chess1.judge(this.board);
+    if(res.mate){this.win();return;}
+    // Not mate: show why, then put the piece back.
+    S.fails++;S.lives=3-S.fails;S.streak=0;
+    this.marks=res.squares;this.msg=res.reason;
+    render();SFX.wrong();
+    const el=document.getElementById('board');
+    el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');
+    this.later(()=>{
+      this.board=before;this.last=[];this.marks=[];
+      if(S.fails>=3){this.fail();return;}
+      this.locked=false;render();
+    },2200);
+  },
+  useHint(){
+    if(this.locked||this.hint>=2)return;
+    this.hint++;this.sel=-1;this.moves=[];
+    this.msg=this.hint===1?'hintPiece':'hintSquare';
+    SFX.select();render();
+  },
+  win(){
+    const stars=Math.max(1,3-S.fails-this.hint);
+    S.streak++;S.score+=stars;
+    GP.add('mate1',stars);updateBadge();renderMedalBar();
+    const lastOne=this.idx===MATE1_PUZZLES.length-1;
+    this.solved=Math.max(this.solved,this.idx+1);
+    this.idx=lastOne?0:this.idx+1;
+    this.save();
+    // Keep showing the solved puzzle's number until the next one loads.
+    this.msg='';this.showing=lastOne?MATE1_PUZZLES.length-1:this.idx-1;
+    render();
+    launchConfetti();SFX.win();
+    this.later(()=>{
+      this.banner('rb-win',logoMarkup(44)+'<span>'+(lastOne?mt('allDone'):mt('won')[stars-1])+'</span>',
+        '⭐'.repeat(stars)+'☆'.repeat(3-stars));
+      this.later(()=>{this.showing=-1;this.setup();},lastOne?4500:2400);
+    },1100);
+  },
+  fail(){
+    SFX.fail();
+    const[from,to]=this.answer();
+    this.msg='solution';this.marks=[];render();
+    this.banner('rb-fail',tr('oops')+' 💪',mt('failSub'));
+    this.later(()=>{
+      G.clearBanner();
+      this.board=Chess1.move(this.board,from,to);this.last=[from,to];
+      render();SFX.move();
+      this.later(()=>this.setup(),3200);
+    },2200);
+  },
+  banner(cls,title,sub){
+    const el=document.getElementById('result-banner');
+    el.className='show '+cls;
+    el.innerHTML='<div class="rb-inner"><div class="rb-title">'+title+'</div><div class="rb-sub">'+sub+'</div></div>';
+  },
+  showing:-1,
+  render(){
+    const n=this.showing>=0?this.showing:this.idx;
+    const total=MATE1_PUZZLES.length,lvl=Math.min(2,Math.floor(n/20));
+    document.getElementById('hero-sub').textContent=mt('puzzle')+' '+(n+1)+' / '+total+' · '+mt('levels')[lvl];
+    document.getElementById('instruction').innerHTML=this.msg?mt(this.msg):'';
+    document.getElementById('progress-wrap').innerHTML=
+      '<div class="m1-tools"><button type="button" class="m1-btn" onclick="M1.useHint()"'+(this.locked||this.hint>=2?' disabled':'')+'>💡 '+mt('hint')+'</button>'
+      +'<button type="button" class="m1-btn m1-help" onclick="M1.intro()" aria-label="'+mt('introTag')+'">?</button></div>';
+    renderHud();
+    const el=document.getElementById('board'),cs=cellSize();
+    // +6 leaves room for the board's 3px border, so the last row is not cut off.
+    el.style.width=(cs*8+6)+'px';el.style.height=(cs*8+6)+'px';
+    const inCheck=Chess1.inCheck(this.board,false),[af,at]=this.answer();
+    el.innerHTML='';
+    for(let i=0;i<64;i++){
+      const r=i>>3,c=i&7,p=this.board[i],cell=document.createElement('div');
+      cell.className='cell '+((r+c)%2===0?'light':'dark');
+      cell.style.width=cs+'px';cell.style.height=cs+'px';
+      cell.setAttribute('data-r',r);cell.setAttribute('data-c',c);
+      cell.addEventListener('click',()=>this.click(i));
+      if(this.last.includes(i))cell.classList.add('m1-last');
+      if(this.showing<0&&!this.locked&&((this.hint>=1&&i===af)||(this.hint>=2&&i===at)))cell.classList.add('m1-hint');
+      if(this.marks.includes(i))cell.classList.add('m1-escape');
+      if(p==='k'&&inCheck)cell.classList.add('m1-check');
+      if(i===this.sel)cell.classList.add('selected');
+      if(this.moves.includes(i))cell.classList.add(p===''?'highlight':'m1-take');
+      if(p!==''){
+        const img=document.createElement('img');
+        img.className='piece-img';img.src=ASSETS[PIECE_ASSET[p]];img.alt=PIECE_ASSET[p].replace('_',' ');
+        cell.appendChild(img);
+      }
+      if(c===0)cell.insertAdjacentHTML('beforeend','<span class="m1-rank">'+(8-r)+'</span>');
+      if(r===7)cell.insertAdjacentHTML('beforeend','<span class="m1-file">'+'abcdefgh'[c]+'</span>');
+      el.appendChild(cell);
+    }
+  }
+};
+
 const ADVANCED_MODULES = [
   {
     id:"mate1", title:"Mate in 1",
     assetKey:"White_King",
     desc:"Find the single move\nthat checkmates the King",
-    badge:"Coming Soon", badgeClass:"soon"
+    badge:"New", badgeClass:"new", text:()=>({title:mt('title'),desc:mt('desc')}), start:()=>M1.start()
   },
   {
     id:"mate2", title:"Mate in 2",
@@ -1333,12 +1680,14 @@ function buildAdvancedCards(){
   grid.innerHTML="";
   ADVANCED_MODULES.forEach(m=>{
     const card=document.createElement("div");
-    card.className="hb-card coming-soon";
+    const text=m.text?m.text():m;
+    card.className=m.start?"hb-card":"hb-card coming-soon";
+    if(m.start)card.addEventListener("click",m.start);
     card.innerHTML=
-      '<div class="hb-card-icon"><img src="'+ASSETS[m.assetKey]+'" alt="'+m.title+'"></div>'
+      '<div class="hb-card-icon"><img src="'+ASSETS[m.assetKey]+'" alt="'+text.title+'"></div>'
       +'<div class="hb-card-badge '+m.badgeClass+'">'+m.badge+'</div>'
-      +'<div class="hb-card-title">'+m.title+'</div>'
-      +'<div class="hb-card-desc">'+m.desc.replace("\n","<br>")+'</div>';
+      +'<div class="hb-card-title">'+text.title+'</div>'
+      +'<div class="hb-card-desc">'+text.desc.replace("\n","<br>")+'</div>';
     grid.appendChild(card);
   });
 }
@@ -1379,6 +1728,7 @@ function openLearnCard(idx){
 // ── Start Piece Mode (unlimited puzzles) ───────────────────────────────
 function startPieceMode(pieceIdx){
   SFX.pieceSelect();
+  S.mode='piece';
   S.pieceIdx=pieceIdx;
   S.pieceId=PIECES[pieceIdx].id;
   S.puzzleNum=0;
@@ -1507,6 +1857,7 @@ const G={
   },
   goHome(){
     G.clearBanner();
+    M1.stop();M1.showing=-1;S.mode='piece';
     hide('sc-dashboard');hide('sc-learn');
     buildHomeCards();buildAdvancedCards();updateBadge();
     document.getElementById('home-area').classList.add('active');
