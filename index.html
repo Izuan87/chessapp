@@ -403,6 +403,9 @@ body.auth-ready .logout-btn{display:inline-block}
   .pbc img{width:24px;height:24px}
   .pdash .sttl{margin-bottom:4px}
 }
+/* Twelve modules must fit on short phones */
+@media (max-height:700px) and (max-width:480px),(max-height:350px){.pbc .pn+.ps{display:none}}
+@media (max-height:600px) and (max-width:480px){.pbc img{width:18px;height:18px}.pbc{padding:3px 2px}}
 /* Phone on its side: medals on the left, modules on the right */
 @media (max-height:480px) and (min-width:560px){
   .pdash{max-width:760px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto auto 1fr;column-gap:16px;align-content:start}
@@ -425,6 +428,7 @@ body.auth-ready .logout-btn{display:inline-block}
 @media (min-width:700px) and (max-width:859px){
   body:has(#game-area.active) #hero{gap:8px;padding:6px 10px}
   body:has(#game-area.active) #hero-icon{display:none}
+  body:has(#game-area.active) #hero-sub{white-space:normal;max-width:150px;line-height:1.2}
   body:has(#game-area.active) #hero-hud{gap:6px;margin-left:4px}
   body:has(#game-area.active) .hud-pill{padding:4px 8px;font-size:.74rem}
   body:has(#game-area.active) #btn-dashboard-top{padding:7px 12px;font-size:.84rem}
@@ -887,6 +891,8 @@ function applyLanguage(){
   const gameActive=document.getElementById('game-area').classList.contains('active');
   if(gameActive&&S.mode==='mate1'){
     M1.header();
+  }else if(gameActive&&CUR){
+    CUR.header();
   }else if(gameActive&&S.pieceId){
     document.getElementById('hero-title').textContent=pieceName(S.pieceId)+' '+tr('heroPuzzles');
     document.getElementById('hero-sub').textContent='';
@@ -1180,11 +1186,13 @@ function cellSize(){
 }
 
 // Standard notation around the board: ranks 8-1 on the left, files a-h below.
-function drawCoordinates(cs){
+function drawCoordinates(cs,flip){
   const ranks=document.getElementById('ranks'),files=document.getElementById('files');
   if(!ranks.firstChild){
-    for(let i=0;i<8;i++){ranks.appendChild(document.createElement('span')).textContent=8-i;files.appendChild(document.createElement('span')).textContent='abcdefgh'[i];}
+    for(let i=0;i<8;i++){ranks.appendChild(document.createElement('span'));files.appendChild(document.createElement('span'));}
   }
+  // When the child plays Black the board is turned around.
+  for(let i=0;i<8;i++){ranks.children[i].textContent=flip?i+1:8-i;files.children[i].textContent='abcdefgh'[flip?7-i:i];}
   ranks.style.height=files.style.width=(cs*8)+'px';
   document.getElementById('game-area').style.setProperty('--board',(cs*8+6)+'px');
 }
@@ -1209,6 +1217,7 @@ function renderHud(){
 
 function render(){
   if(S.mode==='mate1'){M1.render();return;}
+  if(CUR){CUR.render();return;}
   drawTools(!S.active,'G.useHint()','openLearnCard(S.pieceIdx)');
   const board=document.getElementById('board'),cs=cellSize();
   board.style.width=(cs*8+6)+'px';board.style.height=(cs*8+6)+'px'; // +6 for the 3px border
@@ -1311,10 +1320,10 @@ function openDashboard(){
     +'<div class="sc"><div class="scv">'+d.totalStars+'</div><div class="scl">'+(LANG==='BM'?'Bintang':'Stars')+'</div></div>'
     +'<div class="sc"><div class="scv">'+d.highScore+'</div><div class="scl">'+(LANG==='BM'?'Skor Tertinggi':'Best Score')+'</div></div>';
   const pg2=document.getElementById('db-pieces');pg2.innerHTML='';
-  PIECES.concat({id:'mate1',key:'Black_King',name:mt('title')}).forEach(p=>{
+  PIECES.concat({id:'mate1',key:'Black_King',name:mt('title')},Object.values(COURSES).map(c=>({id:c.id,key:c.icon,name:c.t(c.title)}))).forEach(p=>{
     const bp=d.byPiece[p.id]||{puzzles:0,stars:0};
     pg2.innerHTML+='<div class="pbc"><img src="'+ASSETS[p.key]+'" alt="'+p.name+'">'
-      +'<div class="pn">'+(p.id==='mate1'?p.name:pieceName(p.id))+'</div><div class="ps">'+bp.puzzles+' '+(LANG==='BM'?'selesai':'done')+'</div><div class="ps">⭐'+bp.stars+'</div></div>';
+      +'<div class="pn">'+(p.diagram?pieceName(p.id):p.name)+'</div><div class="ps">'+bp.puzzles+' '+(LANG==='BM'?'selesai':'done')+'</div><div class="ps">⭐'+bp.stars+'</div></div>';
   });
   const ms=[
     {icon:'\u2B50',        name:'Starter', lvl:0, starsReq:0, lbl:(LANG==='BM'?'Mula':'Begin')},
@@ -1599,7 +1608,15 @@ const Chess1={
     return out;
   },
   inCheck(b,white){return this.attackers(b,b.indexOf(white?'K':'k'),!white).length>0;},
-  move(b,from,to){const n=b.slice();n[to]=n[from];n[from]='';return n;},
+  move(b,from,to){
+    const n=b.slice(),p=b[from];n[to]=p;n[from]='';
+    if(p==='P'&&to<8)n[to]='Q';else if(p==='p'&&to>=56)n[to]='q'; // a pawn becomes a Queen at the end
+    else if(p==='K'||p==='k'){ // castling also moves the Rook
+      if(to-from===2){n[to-1]=n[to+1];n[to+1]='';}
+      else if(from-to===2){n[to+1]=n[to-2];n[to-2]='';}
+    }
+    return n;
+  },
   legal(b,from){const w=this.white(b[from]);return this.targets(b,from,false).filter(to=>!this.inCheck(this.move(b,from,to),w));},
   // After White's move: is it mate, and if not, what is Black's way out?
   judge(b){
@@ -1763,6 +1780,625 @@ const M1={
   }
 };
 
+// ── Intermediate modules: Mate in 2, Mate in 3, Chess Opening, Middle Game, End Game ──
+// Every mate puzzle is proven: one correct move at each step, and no faster checkmate.
+const MATE2_PUZZLES=[
+  ['8/2Q5/8/1k6/5PnP/2P5/8/2R4K','c1b1 b5a4 c7a7'],
+  ['3Q4/8/3p2r1/2p3P1/2P5/k2PP3/1p2B1P1/6K1','d8a5 a3b3 e2d1'],
+  ['1k2N3/8/8/8/B3P1P1/2Q5/8/2b2K2','c3c7 b8a8 a4c6'],
+  ['5k2/5r2/2P4b/5Q1P/5P2/4P1pB/P7/1RK5','b1b8 f8g7 f5g6'],
+  ['2b5/5BPk/5P2/4P3/p1pn4/8/8/4R1K1','g7g8q h7h6 g8g7'],
+  ['3r4/p2p3R/b7/7p/1p1P1N1k/8/PP3K1P/R1B5','h7h5 h4g4 h2h3'],
+  ['8/5Q2/2k5/pRp5/P1P1Rp2/3r3b/3P4/4K3','f7b7 c6d6 b5b6'],
+  ['6Q1/4R3/1k2p3/3pr3/7P/P7/2R5/7K','g8b8 b6a6 e7a7'],
+  ['8/4kPQ1/qp6/p2n2P1/5P2/1P2b3/8/K3RR2','f7f8q e7e6 f4f5'],
+  ['2n3k1/8/6PQ/2p1NP2/1qP1R2P/3P4/6K1/3B4','h6h7 g8f8 e5d7'],
+  ['2B5/1R6/p7/P4pp1/4R3/k3BK2/8/b7','e3c5 a3a2 e4a4'],
+  ['3r4/1b4k1/2p4p/4N1p1/p1Q1P1P1/P4P2/5K1R/6N1','c4f7 g7h8 h2h6'],
+  ['3Q4/R7/4p1k1/6p1/4Pp2/5P2/4Br2/3K4','d8g8 g6h5 a7h7'],
+  ['1Qb1k3/7r/7p/1p1p3P/1B1N2P1/5B2/1PP2P2/3K4','b8c8 e8f7 c8f8'],
+  ['1krQ4/3R2b1/5p1p/p7/1p3pP1/P4P1P/5R2/4N1K1','d8b6 b8a8 b6b7'],
+  ['1r1k4/5RRP/2b1p3/1p1pP3/p1pP2P1/P1P1B3/2P5/6K1','e3g5 d8e8 h7h8q'],
+  ['4R3/5p2/1p1Q1p1k/5Pq1/5Rp1/p7/P1p5/2K5','e8h8 h6g7 d6f8'],
+  ['B1bk1r2/R7/8/2n1N1Pp/2P2B2/8/8/4K1NR','e5c6 d8e8 a7e7'],
+  ['8/p2k2r1/1p6/3BQ2p/5p1P/3P1P2/1P6/2R2K2','e5e6 d7d8 c1c8'],
+  ['4Q3/r1k1b3/8/p1p1P1r1/P7/8/1P4p1/3R2K1','e8e7 c7c8 d1d8'],
+  ['k4b1r/1r6/p1Qpp3/4p3/P1N4p/4BP1P/4P2R/5KN1','c6c8 b7b8 c8a6'],
+  ['4k2r/6b1/1Q6/3P1N1p/P1P5/B3N1Pb/8/7K','b6c6 e8f7 c6e6'],
+  ['1k2r2r/4BR2/p1R5/3P3p/2p5/P6P/1P6/7K','e7d6 b8a8 c6a6'],
+  ['1rb3kr/1p1nQp2/8/5Np1/8/3P1P2/P3Bp2/R2K4','e7g5 g8f8 g5d8'],
+  ['1r1r1k2/2Q5/1p4R1/pP6/P1P5/7P/1R2B1b1/2K5','c7g7 f8e8 g6e6'],
+  ['5b1r/1k2p3/4BPQn/2p4P/p1N5/R4PP1/8/3K4','g6b1 b7c7 b1b6'],
+  ['3rb3/k7/2P1p3/r7/2BP1B1p/RN4n1/1P4P1/6K1','a3a5 a7b6 a5a6'],
+  ['2k3qr/2B5/p1Q5/1p1P1RPp/4P3/P7/RP6/1N4K1','c7e5 c8d8 e5f6'],
+  ['6r1/1Q4p1/1p1p1P2/p1pP1k2/P1P5/1q3PR1/1B6/2K1R3','b7d7 f5f4 d7g4'],
+  ['r3qk1r/6p1/6P1/2P4p/p1BP4/5bQ1/1P1R1P2/5KR1','g3f4 e8f7 f4f7'],
+  ['1r4r1/6k1/1p2Q2p/p1b2Pp1/2Pp4/1P1P3P/P4P2/R3R1K1','e6g6 g7f8 g6f6'],
+  ['5bnr/2k1ppp1/1R3r1p/1Q3P2/2pPP2P/7P/1B6/1N2KB2','b6b7 c7d6 b2a3'],
+  ['3Q4/6k1/5p2/p1P3p1/r7/nQn4P/4B3/2K4R','b3g8 g7h6 d8f8'],
+  ['7k/4pp1p/1p2r2P/p1p1Np2/Pb3P2/4P1r1/1P4PR/3R3K','d1d8 g3g8 e5f7'],
+  ['3R4/k1p1R3/1p1N3q/p6p/P3pp2/1PP5/4Pb2/2BK4','e7c7 a7a6 d8a8'],
+  ['r1n3k1/6pp/8/p3p3/P1P3PP/B1KRP3/4q3/1Q6','d3d8 g8f7 b1f5'],
+  ['2k2bnr/1p4pp/pq1PP3/6P1/Qp3B2/3B1P2/P6P/RN2K2R','a4e8 b6d8 d6d7'],
+  ['4r2k/p1pp3p/Pp4p1/3P1p2/P2N1P1P/N1Q3P1/4P3/4KB1q','d4e6 h8g8 c3g7'],
+  ['q4b2/1N1Qnkr1/2Pp2p1/4Pp2/P3n2p/2B1PN2/6PP/2R1KB1R','f1c4 d6d5 c4d5'],
+  ['7k/1R3b2/q3N3/2pQ1p1p/p7/6PP/6B1/5RK1','d5e5 h8g8 e5g7'],
+  ['r1b5/1p1p4/1q4Q1/p5b1/P2N2kp/2P4p/2P1PPP1/4KB1R','g2h3 g4f4 g6f5'],
+  ['3r1kr1/7p/8/4NnP1/1pB2P2/4R1Pb/1P6/3RK3','d1d8 f8g7 d8g8'],
+  ['6Q1/2rk1n2/2q5/p1pn3P/Pp1p4/1P6/1BPP4/RN2R1K1','g8e8 d7d6 e1e6'],
+  ['2rk1b1Q/2p5/1p1r4/p4P2/1q1P3p/1N3N1P/1K4P1/7R','h8f8 d8d7 f3e5'],
+  ['r1b5/1p4kr/2p1Qn1p/p1b1Np2/P4P2/1PN5/3P4/R1B2K1R','e6f7 g7h8 e5g6']
+];
+const MATE3_PUZZLES=[
+  ['2Q2N2/6p1/1k6/8/5P1P/8/P4K2/8','f8d7 b6b5 c8c5 b5a4 d7b6'],
+  ['1nn3kr/8/1p3p2/1P1p3p/3P1R1P/2pQP3/2P2PP1/2B1KB2','d3g6 g8f8 c1a3 c8d6 a3d6'],
+  ['2R5/3P1P2/1kp5/p7/P7/8/1P1K2pP/8','d7d8q b6a6 c8a8 a6b7 d8b8'],
+  ['1k6/8/p1RP4/1p2r2p/1P3r1P/N7/P4p2/2R2K2','c6c8 b8b7 c1c7 b7b6 c8b8'],
+  ['1r4k1/4p3/2Q5/8/2P1p2P/4B3/3N4/4K3','c6g6 g8h8 e3d4 e7e5 d4e5'],
+  ['2R4Q/4b1p1/4p1k1/5p2/8/3K1N2/P4P2/8','f3e5 g6f6 h8h4 f6e5 h4d4'],
+  ['8/7k/1n2R3/1P6/4P1p1/4b1K1/4r3/R7','a1a7 b6d7 a7d7 h7h8 e6e8'],
+  ['5b2/2B1pNk1/4B1Pr/7p/5P1P/Pp1P2P1/8/K2R4','c7e5 g7g6 f4f5 g6h7 f7g5'],
+  ['k2r4/2RnQ3/3B2p1/7p/5P1P/p3P3/PrP3P1/2K2R2','e7e4 a8b8 c7d7 b8c8 e4c6'],
+  ['2k5/6nr/6p1/Q1p3N1/3p2p1/N7/P1PP1PK1/1R6','a5a6 c8c7 b1b7 c7d8 a6a8'],
+  ['2N2kr1/1p4b1/2p1p1pp/5p2/p2P1P1P/2P3P1/4r1B1/1Q1R1KR1','b1b4 c6c5 b4c5 f8e8 c5e7'],
+  ['r1N2b1r/2pQ4/7p/1pkp1P2/3n1n2/P7/1PPP3P/R1BK3R','d7c7 d4c6 c7b6 c5c4 b2b3'],
+  ['5r2/5nr1/p1P3k1/3Q3p/3P1R1P/4P1p1/PP1B2P1/R5K1','d5e4 g6h6 f4f6 g7g6 e4g6'],
+  ['1r1kb2R/1p6/2np1NN1/p3p2B/2P1P3/1P1P4/P5PP/2K4R','h8e8 d8c7 f6d5 c7d7 g6f8'],
+  ['5r1k/p1Q1N3/8/8/1P2p1qp/4P1P1/2P4P/2B2RK1','e7g6 g4g6 f1f8 g6g8 c1b2'],
+  ['4k3/1R6/2np1qp1/pQ3p2/P3P1b1/1P1B2P1/2P2K2/R5N1','b5c6 e8f8 c6c8 f6d8 c8d8'],
+  ['5k1r/p2r1pbp/8/2p5/Pp6/6P1/1PQP3q/RNBKR3','c2c5 d7e7 c5c8 e7e8 e1e8'],
+  ['2Nk2r1/4R3/1Np4p/p4p2/3p3P/P7/2Pn4/2n1K3','e7d7 d8e8 c8d6 e8f8 d7f7'],
+  ['Qn4nr/p2kbN2/1p5p/2p5/2P3N1/6P1/PP2P2P/4KR2','a8b7 d7e8 b7c8 e7d8 c8d8'],
+  ['2k1r3/3p2qp/1Q3p2/1PPB1p2/8/2P1P1P1/1P5P/2B2R1K','d5b7 c8b8 b7a6 b8a8 b6b7'],
+  ['r1kr4/p7/5N2/1Q1p4/1p2p2P/8/P7/2B3K1','b5c6 c8b8 c1f4 d8d6 f4d6'],
+  ['1k6/3Qbq2/2p5/4p3/P6P/4B2P/2P3R1/3R2K1','d1b1 e7b4 b1b4 b8a8 d7d8'],
+  ['2b1k3/1r1nP1p1/pqp3N1/3p4/1P1N3P/B1P2Q2/5P1P/2R2K1R','f3f8 d7f8 e7f8q e8d7 f8e7'],
+  ['2rq3Q/2p2k2/4p3/N2n3p/5P2/1P5P/2P3R1/R3K3','h8h7 f7f6 h7g7 f6f5 g7e5'],
+  ['8/1p6/2p4k/p1r1pQ2/P1P4p/4P3/1B4Pq/4KR2','f5e6 h6g7 f1f7 g7g8 e6e8'],
+  ['2Q3r1/6k1/p2p4/Pp2pp1R/1P2P3/4b1qN/1BP1BR2/5K2','c8d7 g7g6 d7f5 g6g7 f5f6'],
+  ['r1q5/p2R4/k1pQ2B1/2B5/Pp2p2P/1PP5/8/R3K3','d6d3 e4d3 g6d3 a6a5 c3b4'],
+  ['r1b5/1p1p1Q2/1q3b2/p7/P2N2kp/2P4p/2P1PPP1/4KB1R','f7g6 f6g5 g2h3 g4f4 g6f5'],
+  ['5b1r/3kpNpp/1p1p1n2/p7/6P1/q1P2B2/2P1QP1P/2R2RK1','e2b5 d7c7 b5c6 c7b8 c6b7'],
+  ['r1bqkbnr/1p1pp1p1/5p2/4P2p/p1PpP3/6P1/PP1PB2P/RNBQK2R','e2h5 h8h5 d1h5 g7g6 h5g6']
+];
+const TACTIC_PUZZLES=[
+  ['free','7k/8/1p5p/5b1P/P3p3/1P4b1/8/3K1R2','f1f5'],
+  ['free','7k/3P2b1/6K1/p7/p2P4/8/1PNN2P1/5q2','d2f1'],
+  ['free','6nr/4p2p/3r1k2/1p3p2/2p2q2/PP3B2/2PPN2R/3R1K2','e2f4'],
+  ['free','r1bqkbn1/ppppppp1/3r4/7p/2nPP3/N4N2/PPP2PPP/R1BQ1K1R','a3c4'],
+  ['free','r2qr3/1ppn1k1p/p3pn1b/3p1NpP/1P6/P1N1PP2/1BPP2P1/R2QK2R','f5h6'],
+  ['free','2r1k1nr/3b3p/8/1p5n/1b2P3/1Q6/1B2N1P1/R4K2','b2h8'],
+  ['fork','8/p5p1/1pB5/5k2/P4p1p/2Pr1P2/5PPP/7K','c6e4 f5f6 e4d3'],
+  ['fork','8/2b4k/p4B2/P2P3r/1p2p1R1/1P2P3/6K1/8','g4g7 h7h6 g7c7'],
+  ['fork','5r2/1k4n1/7p/1P6/2P2P2/1P6/5K2/4R3','e1e7 b7b8 e7g7'],
+  ['fork','r1bq1knr/pp1p1p1p/4p3/2b3P1/8/7N/PP1QP1PP/R1B1KB1R','d2c3 e6e5 c3c5'],
+  ['fork','2r5/6p1/8/pp1B1q1k/6p1/bP6/P1P1N2B/4K2R','e2g3 h5g5 g3f5'],
+  ['fork','5b1r/6p1/rp2kp1p/p1pNn2P/P1P2RP1/4B3/1P6/R2K4','d5c7 e6f7 c7a6'],
+  ['fork','1r4n1/pk1b4/1n6/8/2p1N3/3qBKQP/P4P2/7R','e4c5 b7a8 c5d3'],
+  ['fork','5bnr/4p1p1/1B2p1k1/pB2P2p/5P1P/P7/N1rN1K2/5R2','b5d3 g6f7 d3c2'],
+  ['fork','r1b2bnr/p2k2p1/n1p1pp1p/1p1p4/3P1NPq/P2BP3/1PP2P1P/RNBQK2R','f4g6 h4g5 g6f8'],
+  ['fork','b2b1k1r/1r1n1q2/1pp3pp/3pP3/PP1P1PBP/5N2/2QB4/RN4K1','e5e6 f7f6 e6d7'],
+  ['fork','r3kb1r/3n3p/3qp1P1/pP1pNp2/1p5Q/4PP2/NPP3PR/R3K3','e5f7 d6b6 f7h8'],
+  ['fork','5k1r/4b2P/6Q1/2P4n/p4P2/1q2P3/1B6/3R2K1','g6h6 f8e8 h6h5'],
+  ['pin','6k1/1pp5/4p3/p2p3p/P2P3P/2P1P1n1/2P5/2K4R','h1g1 g8h8 g1g3'],
+  ['pin','1r5k/1pp5/8/5P2/3p1P1b/5P2/3B2R1/2K5','g2h2 h8g8 h2h4'],
+  ['pin','2R2nk1/8/1p6/1P4p1/P2N2Pp/7P/8/2K2b2','d4e6 g8f7 c8f8'],
+  ['pin','1r3k2/1p6/1n2p2p/4N2P/p1PPbb2/2R3p1/P3B1P1/4K1R1','g1f1 f8e8 f1f4'],
+  ['pin','2k5/6b1/2p1rp2/1p6/pn1P4/N2BP2P/8/K5R1','d3f5 c8b8 f5e6'],
+  ['pin','1kr5/2q5/5Q2/1pnP2B1/4P3/5P1p/7P/5K1R','g5f4 b8b7 f4c7'],
+  ['pin','5k1r/r4p2/pp3b1p/2q5/6P1/3P1K2/R2B3P/1Q5R','d2b4 f6e7 b4c5'],
+  ['pin','r1b2k1r/p2nqp2/2p2b1p/8/1P2pB2/1BP5/1P4PP/RN1Q1RK1','f4d6 f8e8 d6e7'],
+  ['skewer','4k2r/8/8/5p1p/RP1n3P/5P2/5KB1/8','a4a8 e8f7 a8h8'],
+  ['skewer','1r2k3/1p4r1/7p/8/PB4pp/1P2P3/8/5R1K','f1f8 e8d7 f8b8'],
+  ['skewer','2n2k2/1p4p1/8/8/2Bp2P1/P3r3/7R/6K1','h2h8 f8e7 h8c8'],
+  ['skewer','2rr3Q/4qk2/5n2/N2p4/1P2p2P/p1P3R1/P5BR/6K1','g3g7 f7e6 g7e7'],
+  ['skewer','r3k3/6p1/bpp3q1/p2p4/P7/Q1PnN3/1P1KN3/7R','h1h8 e8d7 h8a8'],
+  ['skewer','r2qk2b/3b4/p3pn1B/1p1pP3/6R1/2N5/P1P2Q2/R4K2','g4g8 e8f7 g8d8'],
+  ['disc','rB5R/1r4k1/p1p5/1p6/1P4p1/2P3P1/P7/5K2','b8e5 g7f7 h8a8'],
+  ['disc','r3k3/3p1p2/1p1b2pr/p1pPp2p/P1PnBq2/8/1P1P1N2/1RBQ1KR1','d2d3 f4f6 c1h6'],
+  ['disc','2n1k2r/8/1r2b2p/p3N3/P2P4/2R1BP2/8/2KR4','d4d5 c8e7 e3b6'],
+  ['disc','r4k1r/pRp2p1p/n3pp2/8/3p1P2/P2P1QP1/P1q1N1KP/2B4R','b7b2 c2c5 f3a8'],
+  ['disc','1rb2knN/1p4b1/3qp3/p3n2p/3BP3/2P3R1/P1P1K1P1/1R1Q1B2','d4c5 g8e7 d1d6'],
+  ['disc','5b1r/p2Q1p2/3p1pp1/6kp/1pB5/1P2PP2/P1P2KPP/q5NR','g1h3 g5h6 h1a1'],
+  ['disc','r2q1rk1/1b4p1/7p/pPbNn2P/P3pN2/4P1Q1/1P1P2P1/3R2KR','f4e6 d8d7 g3e5'],
+  ['disc','rn2kbnr/pp5p/1qp1bp2/4N1p1/4Q3/2P5/PP1P1PPP/RNB1KB1R','e5c4 b6c7 e4e6']
+];
+// Queen, then Rook, then Pawn. Each group starts easy.
+const ENDGAME_PUZZLES=[
+  '7k/2Q2K2/8/8/8/8/8/8',
+  '8/8/8/8/8/4K3/7k/Q7',
+  '8/8/3Q4/8/4K3/8/8/4k3',
+  '8/8/8/8/4K1k1/8/Q7/8',
+  '8/1k6/8/2K1Q3/8/8/8/8',
+  '6k1/8/3Q4/8/4K3/8/8/8',
+  '8/8/5Q2/8/8/8/K3k3/8',
+  '8/8/8/6k1/8/5Q2/2K5/8',
+  '8/3k4/8/8/8/Q7/4K3/8',
+  '8/8/3k3K/8/8/8/8/6Q1',
+  '2R5/8/8/8/8/6K1/8/6k1',
+  '4K2k/8/8/8/1R6/8/8/8',
+  '8/8/8/8/4R3/7k/8/6K1',
+  'k7/8/8/1K6/8/2R5/8/8',
+  '8/8/4R3/8/8/8/k2K4/8',
+  '6R1/8/7k/5K2/8/8/8/8',
+  '8/8/8/8/6R1/1k6/8/4K3',
+  '8/8/6k1/5R2/8/5K2/8/8',
+  '8/8/8/8/1k6/3K2R1/8/8',
+  '8/1k6/5R2/8/8/1K6/8/8',
+  '8/4P3/3k4/8/8/8/8/7K',
+  '8/8/6P1/5k2/8/5K2/8/8',
+  '8/8/5P2/2k5/8/1K6/8/8',
+  '8/8/8/5P2/8/6k1/8/6K1',
+  '7K/5k2/8/P7/8/8/8/8',
+  '3K4/8/8/8/2P5/4k3/8/8',
+  '8/8/8/8/4P3/6k1/1K6/8',
+  '8/8/8/7K/8/8/P4k2/8',
+  '5k2/8/5K2/8/6P1/8/8/8',
+  '1k6/8/K7/3P4/8/8/8/8'
+];
+
+// Each lesson: name, true when the child plays Black, all the moves, then one tip for each of the child's moves.
+const OPENINGS=[
+  ['Italian Game',false,'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 e1g1 g8f6 d2d3',[
+    ['Take the centre! Move the <b>King\'s pawn</b> two squares.','Kuasai tengah papan! Gerakkan <b>Bidak Raja</b> dua petak.'],
+    ['Bring out a <b>Knight</b> and attack the black pawn.','Keluarkan <b>Kuda</b> dan serang Bidak hitam.'],
+    ['Aim your <b>Bishop</b> at the weak f7 pawn!','Halakan <b>Gajah</b> ke Bidak f7 yang lemah!'],
+    ['<b>Castle!</b> Move the King two squares to the right.','<b>Rokade!</b> Gerakkan Raja dua petak ke kanan.'],
+    ['Protect your e4 pawn with the <b>Queen\'s pawn</b>.','Lindungi Bidak e4 dengan <b>Bidak Permaisuri</b>.']]],
+  ['Stop the 4-Move Mate',true,'e2e4 e7e5 f1c4 b8c6 d1h5 g7g6 h5f3 g8f6',[
+    ['You are Black. Take your share of the <b>centre</b>!','Anda Hitam. Ambil bahagian anda di <b>tengah</b>!'],
+    ['Bring out a <b>Knight</b> to protect your e5 pawn.','Keluarkan <b>Kuda</b> untuk lindungi Bidak e5.'],
+    ['Danger on f7! Chase the Queen away with a <b>pawn</b>.','Bahaya di f7! Halau Permaisuri dengan <b>Bidak</b>.'],
+    ['She wants f7 again! Block her with your <b>Knight</b>.','Dia mahu f7 lagi! Halang dengan <b>Kuda</b>.']]],
+  ['Scotch Game',false,'e2e4 e7e5 g1f3 b8c6 d2d4 e5d4 f3d4 g8f6 b1c3',[
+    ['Start in the <b>centre</b> with the King\'s pawn.','Mula di <b>tengah</b> dengan Bidak Raja.'],
+    ['Bring out a <b>Knight</b> and attack e5.','Keluarkan <b>Kuda</b> dan serang e5.'],
+    ['Open the centre! Push the <b>Queen\'s pawn</b> two squares.','Buka tengah papan! Tolak <b>Bidak Permaisuri</b> dua petak.'],
+    ['Take the pawn back with your <b>Knight</b>.','Tangkap semula Bidak itu dengan <b>Kuda</b>.'],
+    ['Protect e4 with your <b>other Knight</b>.','Lindungi e4 dengan <b>Kuda yang satu lagi</b>.']]],
+  ['Ruy Lopez',false,'e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1g1',[
+    ['Start in the <b>centre</b> with the King\'s pawn.','Mula di <b>tengah</b> dengan Bidak Raja.'],
+    ['Bring out a <b>Knight</b> and attack e5.','Keluarkan <b>Kuda</b> dan serang e5.'],
+    ['Use the <b>Bishop</b> to attack the Knight that protects e5.','Guna <b>Gajah</b> untuk serang Kuda yang melindungi e5.'],
+    ['A pawn attacks your Bishop. Step back, but <b>keep the pressure</b>!','Bidak menyerang Gajah. Undur, tapi <b>teruskan tekanan</b>!'],
+    ['<b>Castle</b> to make your King safe.','Buat <b>rokade</b> supaya Raja selamat.']]],
+  ['Four Knights Game',false,'e2e4 e7e5 g1f3 b8c6 b1c3 g8f6 f1b5 f8b4 e1g1 e8g8 d2d3',[
+    ['Start in the <b>centre</b> with the King\'s pawn.','Mula di <b>tengah</b> dengan Bidak Raja.'],
+    ['Bring out the <b>Knight</b> on the King\'s side.','Keluarkan <b>Kuda</b> di sebelah Raja.'],
+    ['Now bring out the <b>other Knight</b>.','Sekarang keluarkan <b>Kuda yang satu lagi</b>.'],
+    ['Send the <b>Bishop</b> to attack a Knight.','Hantar <b>Gajah</b> untuk serang Kuda.'],
+    ['<b>Castle</b> to make your King safe.','Buat <b>rokade</b> supaya Raja selamat.'],
+    ['Protect e4 with a pawn and <b>open the way</b> for your Bishop.','Lindungi e4 dengan Bidak dan <b>buka laluan</b> Gajah.']]],
+  ['Queen\'s Gambit',false,'d2d4 d7d5 c2c4 e7e6 b1c3 g8f6 c1g5 f8e7 e2e3',[
+    ['This time, start with the <b>Queen\'s pawn</b>.','Kali ini, mula dengan <b>Bidak Permaisuri</b>.'],
+    ['Attack d5 from the side with the <b>pawn next to it</b>.','Serang d5 dari tepi dengan <b>Bidak di sebelahnya</b>.'],
+    ['Add a <b>Knight</b> to attack d5 again.','Tambah <b>Kuda</b> untuk serang d5 lagi.'],
+    ['Pin the black Knight with your <b>Bishop</b>!','Ikat Kuda hitam dengan <b>Gajah</b>!'],
+    ['Make a strong wall with the <b>King\'s pawn</b>.','Bina tembok yang kuat dengan <b>Bidak Raja</b>.']]],
+  ['London System',false,'d2d4 d7d5 c1f4 g8f6 e2e3 e7e6 g1f3 f8d6 f4g3',[
+    ['Start with the <b>Queen\'s pawn</b>.','Mula dengan <b>Bidak Permaisuri</b>.'],
+    ['Bring the <b>Bishop</b> out early, before the pawns close the door.','Keluarkan <b>Gajah</b> awal, sebelum Bidak menutup laluan.'],
+    ['Protect d4 with the <b>King\'s pawn</b>.','Lindungi d4 dengan <b>Bidak Raja</b>.'],
+    ['Bring out the <b>Knight</b> on the King\'s side.','Keluarkan <b>Kuda</b> di sebelah Raja.'],
+    ['Your Bishop is attacked. Move it back to a <b>safe square</b>.','Gajah diserang. Undurkan ke <b>petak selamat</b>.']]],
+  ['Sicilian Defence',true,'e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6',[
+    ['You are Black. Fight for d4 from the side with the <b>c-pawn</b>!','Anda Hitam. Rebut d4 dari tepi dengan <b>Bidak c</b>!'],
+    ['Guard e5 with the <b>Queen\'s pawn</b>.','Kawal e5 dengan <b>Bidak Permaisuri</b>.'],
+    ['<b>Take</b> the pawn in the centre!','<b>Tangkap</b> Bidak di tengah!'],
+    ['Attack the e4 pawn with your <b>Knight</b>.','Serang Bidak e4 dengan <b>Kuda</b>.'],
+    ['Keep White off b5 with the <b>edge pawn</b>.','Halang Putih dari b5 dengan <b>Bidak tepi</b>.']]],
+  ['French Defence',true,'e2e4 e7e6 d2d4 d7d5 b1c3 g8f6 c1g5 f8e7',[
+    ['You are Black. Move the <b>King\'s pawn</b> just one square.','Anda Hitam. Gerakkan <b>Bidak Raja</b> satu petak sahaja.'],
+    ['Now hit the centre with the <b>Queen\'s pawn</b>!','Sekarang serang tengah dengan <b>Bidak Permaisuri</b>!'],
+    ['Attack e4 again with your <b>Knight</b>.','Serang e4 lagi dengan <b>Kuda</b>.'],
+    ['Your Knight is pinned. Free it with your <b>Bishop</b>.','Kuda anda diikat. Bebaskan dengan <b>Gajah</b>.']]],
+  ['Caro-Kann Defence',true,'e2e4 c7c6 d2d4 d7d5 b1c3 d5e4 c3e4 c8f5 e4g3 f5g6',[
+    ['You are Black. Get ready with the <b>c-pawn</b>, one square.','Anda Hitam. Bersedia dengan <b>Bidak c</b>, satu petak.'],
+    ['Now hit the centre with the <b>Queen\'s pawn</b>!','Sekarang serang tengah dengan <b>Bidak Permaisuri</b>!'],
+    ['<b>Take</b> the e4 pawn.','<b>Tangkap</b> Bidak e4.'],
+    ['Bring out your <b>Bishop</b> and attack the Knight.','Keluarkan <b>Gajah</b> dan serang Kuda.'],
+    ['The Knight attacks your Bishop. Move it to a <b>safe square</b>.','Kuda menyerang Gajah. Alihkan ke <b>petak selamat</b>.']]],
+  ['Scandinavian Defence',true,'e2e4 d7d5 e4d5 d8d5 b1c3 d5a5 d2d4 g8f6 g1f3 c7c6',[
+    ['You are Black. Attack e4 at once with the <b>Queen\'s pawn</b>!','Anda Hitam. Terus serang e4 dengan <b>Bidak Permaisuri</b>!'],
+    ['Take the pawn back with your <b>Queen</b>.','Tangkap semula Bidak itu dengan <b>Permaisuri</b>.'],
+    ['A Knight attacks your Queen! Move her to the <b>edge of the board</b>.','Kuda menyerang Permaisuri! Alihkan ke <b>tepi papan</b>.'],
+    ['Bring out the <b>Knight</b> on the King\'s side.','Keluarkan <b>Kuda</b> di sebelah Raja.'],
+    ['Give your Queen a way home with the <b>c-pawn</b>.','Buka laluan pulang Permaisuri dengan <b>Bidak c</b>.']]],
+  ['King\'s Indian Defence',true,'d2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6 g1f3 e8g8',[
+    ['You are Black. Start with the <b>Knight</b> on the King\'s side.','Anda Hitam. Mula dengan <b>Kuda</b> di sebelah Raja.'],
+    ['Make a home for your Bishop with the <b>g-pawn</b>.','Buat rumah untuk Gajah dengan <b>Bidak g</b>.'],
+    ['Put the <b>Bishop</b> on the long diagonal.','Letak <b>Gajah</b> di pepenjuru panjang.'],
+    ['Stop White\'s pawns with the <b>Queen\'s pawn</b>, one square.','Halang Bidak Putih dengan <b>Bidak Permaisuri</b>, satu petak.'],
+    ['<b>Castle!</b> Your King is safe behind the Bishop.','<b>Rokade!</b> Raja selamat di belakang Gajah.']]]
+];
+const START_FEN='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
+
+// Words for the five modules, as [English, Bahasa Melayu].
+const CX={
+  yes:['That is right!','Betul!'],
+  noCheckNow:['Good try! But Black is <b>not in check</b>.','Cubaan baik! Tapi Hitam <b>belum disyah</b>.'],
+  tooSlow:['Good try! But Black can still <b>get away</b>.','Cubaan baik! Tapi Hitam masih boleh <b>lepas</b>.'],
+  wayOut:['Look! Black has a <b>way out</b>.','Tengok! Hitam ada <b>jalan keluar</b>.'],
+  keepGoing:['Good move! Now <b>find the next one</b>.','Langkah bagus! Sekarang <b>cari yang seterusnya</b>.'],
+  lastOne:['Good move! Now <b>finish with checkmate</b>!','Langkah bagus! Sekarang <b>tamatkan dengan mat</b>!'],
+  otherMove:['That can be played, but <b>this opening</b> uses another move.','Boleh juga, tapi <b>pembukaan ini</b> guna langkah lain.'],
+  taken:['Careful! Black can <b>take</b> that piece.','Hati-hati! Hitam boleh <b>tangkap</b> buah itu.'],
+  stronger:['Not bad, but there is a <b>stronger move</b>!','Boleh tahan, tapi ada <b>langkah lebih kuat</b>!'],
+  winIt:['It worked! Now <b>win a piece</b>!','Berjaya! Sekarang <b>menangi satu buah</b>!'],
+  stale:['Stalemate! Black has <b>no move</b>, so it is a draw.','Buntu! Hitam <b>tiada langkah</b>, jadi seri.'],
+  lostPiece:['Oh no! Black can <b>take</b> your last piece.','Alamak! Hitam boleh <b>tangkap</b> buah terakhir anda.'],
+  pawnStop:['Now Black can <b>stop your pawn</b>. Try another way!','Sekarang Hitam boleh <b>halang Bidak</b>. Cuba cara lain!'],
+  closer:['Good! You are <b>getting closer</b>.','Bagus! Anda <b>semakin hampir</b>.'],
+  slower:['Safe move! But try to <b>get closer</b>.','Langkah selamat! Tapi cuba <b>lebih hampir</b>.'],
+  showAll:['Watch how it is done!','Perhatikan caranya!'],
+  promoted:['A new Queen!','Permaisuri baharu!'],
+  wonPiece:['You win material!','Anda dapat buah!'],
+  learned:['Opening complete!','Pembukaan selesai!'],
+  moves:['moves','langkah'],
+  lesson:['Lesson','Pelajaran'],
+  allDone:['You finished them all! You are a champion!','Semua selesai! Anda memang juara!']
+};
+function cx(key){return CX[key][LANG==='BM'?1:0];}
+
+// Perfect play for King + one piece against King. It works backwards from every won position,
+// so the computer always defends as well as possible and hints are always correct.
+// Squares: 0 = a8. Position number = white King *4096 + piece *64 + black King.
+const Ending={
+  made:{},near:null,
+  get(kind){return this.made[kind]||(this.made[kind]=this.build(kind));},
+  build(kind){
+    if(!this.near){
+      this.near=[];
+      for(let i=0;i<64;i++){const o=[];for(let r=-1;r<2;r++)for(let c=-1;c<2;c++){const y=(i>>3)+r,x=(i&7)+c;if((r||c)&&y>=0&&y<8&&x>=0&&x<8)o.push(y*8+x);}this.near.push(o);}
+    }
+    const near=this.near,Q=kind==='P'?this.get('Q'):null,N=262144;
+    const adj=new Uint8Array(4096);near.forEach((l,i)=>{adj[i*64+i]=1;l.forEach(j=>adj[i*64+j]=1);});
+    const dirs=kind==='Q'?Chess1.DIR.r.concat(Chess1.DIR.b):Chess1.DIR.r;
+    const rays=[];
+    for(let i=0;i<64;i++)rays.push(dirs.map(([dr,dc])=>{const o=[];let y=(i>>3)+dr,x=(i&7)+dc;while(y>=0&&y<8&&x>=0&&x<8){o.push(y*8+x);y+=dr;x+=dc;}return o;}));
+    // Does the piece on p attack square s? The white King on w can stand in the way.
+    const hits=(p,s,w)=>{
+      if(kind==='P')return (p>>3)-(s>>3)===1&&Math.abs((p&7)-(s&7))===1;
+      for(const ray of rays[p])for(const t of ray){if(t===w)break;if(t===s)return true;}
+      return false;
+    };
+    const white=new Uint8Array(N),black=new Uint8Array(N); // moves needed to win + 1; 0 = not won
+    // True when Black has a move and every move loses, or (mate) Black has no move at all.
+    const allLose=(w,p,b,mate)=>{
+      let any=false;
+      for(const t of near[b]){
+        if(adj[w*64+t])continue;
+        const lost=!mate&&t!==p&&white[w*4096+p*64+t];
+        if(lost){any=true;continue;}
+        if(t===p||!hits(p,t,w))return false;
+      }
+      return mate||any;
+    };
+    const edge=b=>b<8||b>=56||(b&7)===0||(b&7)===7;
+    const okB=(w,p,b)=>w!==p&&w!==b&&p!==b&&!adj[w*64+b]&&(kind!=='P'||(p>=8&&p<56));
+    let doneB=[],doneW=[];
+    for(let w=0;w<64;w++)for(let p=0;p<64;p++)for(let b=0;b<64;b++){
+      if(!okB(w,p,b))continue;
+      const id=w*4096+p*64+b;
+      if(kind==='P'){
+        const to=p-8;
+        if(p<16&&to!==w&&to!==b&&!hits(p,b,w)&&Q.black[w*4096+to*64+b]){white[id]=2;doneW.push(id);}
+      }else if(edge(b)&&hits(p,b,w)&&allLose(w,p,b,true)){black[id]=1;doneB.push(id);}
+    }
+    for(let n=1;doneB.length||doneW.length;n++){
+      const nextW=doneW;doneW=[];
+      for(const id of doneB){
+        const w=id>>12,p=(id>>6)&63,b=id&63;
+        const mark=(w0,p0)=>{
+          const j=w0*4096+p0*64+b;
+          if(!white[j]&&okB(w0,p0,b)&&!hits(p0,b,w0)){white[j]=n+1;nextW.push(j);}
+        };
+        for(const w0 of near[w])mark(w0,p);
+        if(kind==='P'){
+          if(p+8<56&&p+8!==w&&p+8!==b)mark(w,p+8);
+          if(p>>3===4&&p+8!==w&&p+8!==b)mark(w,p+16);
+        }else for(const ray of rays[p])for(const t of ray){if(t===w||t===b)break;mark(w,t);}
+      }
+      doneB=[];
+      for(const id of nextW){
+        const w=id>>12,p=(id>>6)&63,b=id&63;
+        for(const b0 of near[b]){
+          const j=w*4096+p*64+b0;
+          if(black[j]||!okB(w,p,b0))continue;
+          if(allLose(w,p,b0,false)){black[j]=n+1;doneB.push(j);}
+        }
+      }
+    }
+    return{white,black};
+  },
+  id(b,kind){return b.indexOf('K')*4096+b.indexOf(kind)*64+b.indexOf('k');},
+  // Moves White still needs, 0 when it is not a win.
+  left(b,kind,whiteToMove){const i=b.indexOf(kind);if(i<0)return 0;return Math.max(0,this.get(kind)[whiteToMove?'white':'black'][this.id(b,kind)]-(whiteToMove?1:0));},
+  best(b,kind){
+    let out=null,n=999;
+    for(const from of[b.indexOf(kind),b.indexOf('K')])for(const to of Chess1.legal(b,from)){
+      const nb=Chess1.move(b,from,to);
+      if(kind==='P'&&nb.indexOf('P')<0){if(this.left(nb,'Q',false))return[from,to];continue;}
+      const v=this.left(nb,kind,false);
+      if(v&&v<n){n=v;out=[from,to];}
+    }
+    return out;
+  },
+  reply(b,kind){
+    const k=b.indexOf('k'),mid=i=>Math.abs((i>>3)-3.5)+Math.abs((i&7)-3.5);
+    let out=null,n=-1;
+    for(const to of Chess1.legal(b,k)){
+      const v=this.left(Chess1.move(b,k,to),kind,true)*100-mid(to);
+      if(v>n){n=v;out=[k,to];}
+    }
+    return out;
+  }
+};
+
+let CUR=null; // the intermediate module that is open now
+class Course{
+  constructor(cfg){Object.assign(this,cfg);this.KEY='caturcilik_'+cfg.id+'_v1';this.idx=0;this.solved=0;this.seenIntro=false;this.showing=-1;this._t=null;this.reset();}
+  t(pair){return pair[LANG==='BM'?1:0];}
+  reset(){this.board=[];this.step=0;this.sel=-1;this.moves=[];this.last=[];this.marks=[];this.hint=0;this.used=0;this.count=0;this.locked=false;this.msg=null;}
+  load(){
+    try{
+      const d=JSON.parse(localStorage.getItem(this.KEY)||'{}'),n=this.items.length;
+      this.idx=Math.min(n-1,Math.max(0,parseInt(d.idx,10)||0));
+      this.solved=Math.min(n,Math.max(0,parseInt(d.solved,10)||0));
+      this.seenIntro=!!d.seenIntro;
+    }catch(e){}
+  }
+  save(){try{localStorage.setItem(this.KEY,JSON.stringify({idx:this.idx,solved:this.solved,seenIntro:this.seenIntro}));}catch(e){}}
+  stop(){if(this._t){clearTimeout(this._t);this._t=null;}}
+  later(fn,ms){this.stop();this._t=setTimeout(()=>{this._t=null;if(S.mode===this.id)fn();},ms);}
+  start(){
+    SFX.pieceSelect();
+    this.load();CUR=this;this.showing=-1;
+    S.mode=this.id;S.streak=0;S.score=0;
+    document.getElementById('home-area').classList.remove('active');
+    document.getElementById('game-area').classList.add('active');
+    syncTopnavBrand();this.header();this.setup();
+    if(!this.seenIntro){this.seenIntro=true;this.save();this.intro();}
+  }
+  header(){
+    document.getElementById('hero-icon').innerHTML='<img src="'+ASSETS[this.icon]+'" alt="'+this.t(this.title)+'">';
+    document.getElementById('hero-title').textContent=this.t(this.title);
+  }
+  intro(){
+    document.getElementById('lm-img').src=ASSETS[this.icon];
+    document.getElementById('lm-title').textContent=this.t(this.title);
+    document.getElementById('lm-tagline').textContent=this.t(this.tag);
+    document.getElementById('lm-desc').innerHTML=this.t(this.about);
+    document.getElementById('lm-fact').innerHTML=this.t(this.fact);
+    document.getElementById('lm-diagram').innerHTML='';
+    show('sc-learn');
+  }
+  get item(){return this.items[this.showing>=0?this.showing:this.idx];}
+  get line(){return this.item.line;}
+  squares(m){return[Chess1.sq(m.slice(0,2)),Chess1.sq(m.slice(2,4))];}
+  // The best move now, as [from, to].
+  answer(){return this.item.kind?Ending.best(this.board,this.item.kind):this.squares(this.line[this.step]);}
+  setup(){
+    this.stop();G.clearBanner();this.reset();
+    this.board=Chess1.parse(this.item.fen);
+    S.fails=0;S.lives=3;
+    this.msg=()=>this.prompt();
+    if(this.item.black){
+      this.locked=true;render();SFX.card();
+      this.later(()=>{this.put(this.squares(this.line[0]));this.step=1;this.locked=false;SFX.move();render();},900);
+    }else{render();SFX.card();}
+  }
+  // The task shown above the board.
+  prompt(){
+    const it=this.item;
+    if(it.tips)return this.t(it.tips[this.step>>1]);
+    return this.t(it.task);
+  }
+  put(m){this.board=Chess1.move(this.board,m[0],m[1]);this.last=m;}
+  mine(p){return p!==''&&Chess1.white(p)!==!!this.item.black;}
+  legalFrom(i){
+    const out=Chess1.legal(this.board,i);
+    // Castling is offered when the lesson asks for it.
+    if(!this.item.kind){const[f,t]=this.answer();if(f===i&&this.board[i].toLowerCase()==='k'&&Math.abs(t-f)===2)out.push(t);}
+    return out;
+  }
+  click(i){
+    if(this.locked)return;
+    if(this.sel>=0&&this.moves.includes(i)){this.play(this.sel,i);return;}
+    if(this.mine(this.board[i])&&i!==this.sel){this.sel=i;this.moves=this.legalFrom(i);SFX.select();}
+    else{this.sel=-1;this.moves=[];}
+    render();
+  }
+  play(from,to){
+    const before=this.board,lastBefore=this.last,before2=this.msg;
+    this.locked=true;this.sel=-1;this.moves=[];
+    const res=this.item.kind?this.checkEnding(from,to):this.checkLine(from,to);
+    this.put([from,to]);
+    if(res.ok){
+      this.hint=0;this.count++;
+      if(res.done){this.win();return;}
+      this.msg=()=>cx('yes');SFX.move();render();
+      this.later(()=>{
+        this.put(res.reply);if(!this.item.kind)this.step+=2;
+        this.msg=res.next;this.locked=false;SFX.move();render();
+      },900);
+      return;
+    }
+    S.fails++;S.lives=3-S.fails;S.streak=0;
+    this.marks=res.marks||[];this.msg=()=>cx2(res.why);
+    render();SFX.wrong();
+    const el=document.getElementById('board');
+    el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');
+    const back=()=>{
+      this.board=before;this.last=lastBefore;this.marks=[];
+      if(S.fails>=3){this.fail();return;}
+      this.msg=before2;this.locked=false;render();
+    };
+    if(res.show)this.later(()=>{this.put(res.show);SFX.move();render();this.later(back,1900);},900);
+    else this.later(back,2400);
+  }
+  checkLine(from,to){
+    const[f,t]=this.answer(),line=this.line,lastMove=this.step>=line.length-1;
+    const after=Chess1.move(this.board,from,to),mateLeft=this.mate?(line.length-this.step+1)/2:0;
+    if(this.mate&&lastMove){const j=Chess1.judge(after);return j.mate?{ok:true,done:true}:{ok:false,why:j.reason,marks:j.squares};}
+    if(f===from&&t===to){
+      if(lastMove)return{ok:true,done:true};
+      const it=this.item;
+      return{ok:true,reply:this.squares(line[this.step+1]),next:it.tips?()=>this.prompt():()=>cx(this.mate?(mateLeft===2?'lastOne':'keepGoing'):'winIt')};
+    }
+    if(this.item.tips)return{ok:false,why:'otherMove'};
+    if(this.mate){
+      if(!Chess1.inCheck(after,false)&&Chess1.inCheck(Chess1.move(this.board,f,t),false))return{ok:false,why:'noCheckNow'};
+      const out=mateLeft===2?this.escape(after):null;
+      return out?{ok:false,why:'wayOut',show:out}:{ok:false,why:'tooSlow'};
+    }
+    const p=VALUE[after[to].toLowerCase()],gain=this.board[to]===''?0:VALUE[this.board[to].toLowerCase()];
+    const by=Chess1.attackers(after,to,false).filter(i=>Chess1.legal(after,i).includes(to));
+    const cheap=by.length?Math.min(...by.map(i=>VALUE[after[i].toLowerCase()])):99;
+    if(by.length&&(p-gain>cheap||(p>gain&&!Chess1.attackers(after,to,true).length)))
+      return{ok:false,why:'taken',show:[by.find(i=>VALUE[after[i].toLowerCase()]===cheap),to]};
+    return{ok:false,why:'stronger'};
+  }
+  // A black move after which White has no checkmate next move.
+  escape(b){
+    for(let i=0;i<64;i++)if(b[i]!==''&&!Chess1.white(b[i]))for(const to of Chess1.legal(b,i)){
+      const n=Chess1.move(b,i,to);let mate=false;
+      for(let j=0;j<64&&!mate;j++)if(n[j]!==''&&Chess1.white(n[j]))mate=Chess1.legal(n,j).some(x=>{const m=Chess1.move(n,j,x);return Chess1.inCheck(m,false)&&Chess1.judge(m).mate;});
+      if(!mate)return[i,to];
+    }
+    return null;
+  }
+  checkEnding(from,to){
+    const kind=this.item.kind,after=Chess1.move(this.board,from,to),k=after.indexOf('k');
+    const goes=Chess1.legal(after,k),now=after.indexOf('Q')>=0?'Q':kind,at=after.indexOf(now);
+    if(kind==='P'&&now==='Q')return Ending.left(after,'Q',false)?{ok:true,done:true}:goes.includes(at)?{ok:false,why:'lostPiece',show:[k,at]}:{ok:false,why:'stale'};
+    if(!goes.length)return Chess1.inCheck(after,false)?{ok:true,done:true}:{ok:false,why:'stale',marks:[k]};
+    const left=Ending.left(after,kind,false),was=Ending.left(this.board,kind,true);
+    if(!left)return goes.includes(at)?{ok:false,why:'lostPiece',show:[k,at]}:{ok:false,why:'pawnStop'};
+    return{ok:true,reply:Ending.reply(after,kind),next:()=>cx(left-1<was?'closer':'slower')};
+  }
+  useHint(){
+    if(this.locked||this.hint>=2)return;
+    this.hint++;this.used++;this.sel=-1;this.moves=[];
+    const key=this.hint===1?'hintPiece':'hintSquare';
+    this.msg=()=>mt(key);
+    SFX.select();render();
+  }
+  win(){
+    // End Game puzzles take many moves, so there one lost star covers up to four hints.
+    const lost=this.item.kind?Math.ceil(this.used/4):this.used;
+    const stars=Math.max(1,3-S.fails-lost),lastOne=this.idx===this.items.length-1;
+    S.streak++;S.score+=stars;
+    GP.add(this.id,stars);updateBadge();
+    this.solved=Math.max(this.solved,this.idx+1);
+    this.showing=this.idx;this.idx=lastOne?0:this.idx+1;
+    this.save();
+    this.msg=null;render();
+    launchConfetti();SFX.win();
+    const what=this.mate||(this.item.kind&&this.item.kind!=='P')?mt('mate'):cx(this.item.kind?'promoted':this.item.tips?'learned':'wonPiece');
+    rookTalk('rb-win',lastOne?cx('allDone'):rookLine(stars),what+' '+'⭐'.repeat(stars)+'☆'.repeat(3-stars));
+    this.later(()=>{this.showing=-1;this.setup();},lastOne?5000:3200);
+  }
+  // Three mistakes: play the answer on the board, then start the same puzzle again.
+  fail(){
+    SFX.fail();this.msg=null;render();
+    rookTalk('rb-fail',rookLine('fail'),mt('failSub'));
+    this.later(()=>{rookTalk('rb-tip',cx('showAll'),mt('solutionSub'));this.demo(true,0);},2600);
+  }
+  demo(mine,n){
+    const kind=this.item.kind;let m=null;
+    if(kind){
+      if(n<9&&this.board.indexOf(kind)>=0)m=mine?Ending.best(this.board,kind):Chess1.legal(this.board,this.board.indexOf('k')).length?Ending.reply(this.board,kind):null;
+    }else if(this.step+n<this.line.length)m=this.squares(this.line[this.step+n]);
+    if(!m){this.later(()=>this.setup(),2600);return;}
+    this.put(m);SFX.move();render();
+    this.later(()=>this.demo(!mine,n+1),1100);
+  }
+  render(){
+    const n=this.showing>=0?this.showing:this.idx,it=this.item;
+    document.getElementById('hero-sub').textContent=(it.tips?cx('lesson'):mt('puzzle'))+' '+(n+1)+' / '+this.items.length+' · '+this.t(it.level);
+    document.getElementById('instruction').innerHTML=this.msg?this.msg():'';
+    drawTools(this.locked||this.hint>=2,'CUR.useHint()','CUR.intro()');
+    renderHud();
+    const el=document.getElementById('board'),cs=cellSize(),flip=!!it.black;
+    el.style.width=(cs*8+6)+'px';el.style.height=(cs*8+6)+'px';
+    drawCoordinates(cs,flip);
+    const checked=[Chess1.inCheck(this.board,false)?'k':'',Chess1.inCheck(this.board,true)?'K':''];
+    const[af,at]=this.showing<0&&!this.locked&&this.hint?this.answer():[-1,-1];
+    el.innerHTML='';
+    for(let s=0;s<64;s++){
+      const i=flip?63-s:s,r=i>>3,c=i&7,p=this.board[i],cell=document.createElement('div');
+      cell.className='cell '+((r+c)%2===0?'light':'dark');
+      cell.style.width=cs+'px';cell.style.height=cs+'px';
+      cell.setAttribute('data-r',r);cell.setAttribute('data-c',c);
+      cell.addEventListener('click',()=>this.click(i));
+      if(this.last.includes(i))cell.classList.add('m1-last');
+      if(i===af||(this.hint>=2&&i===at))cell.classList.add('m1-hint');
+      if(this.marks.includes(i))cell.classList.add('m1-escape');
+      if(p!==''&&checked.includes(p))cell.classList.add('m1-check');
+      if(i===this.sel)cell.classList.add('selected');
+      if(this.moves.includes(i))cell.classList.add(p===''?'highlight':'m1-take');
+      if(p!==''){
+        const img=document.createElement('img');
+        img.className='piece-img';img.src=ASSETS[PIECE_ASSET[p]];img.alt=PIECE_ASSET[p].replace('_',' ');
+        cell.appendChild(img);
+      }
+      el.appendChild(cell);
+    }
+  }
+}
+const VALUE={p:1,n:3,b:3,r:5,q:9,k:100};
+function cx2(key){return CX[key]?cx(key):mt(key);}
+
+const LEVELS=[['Easy','Mudah'],['Medium','Sederhana'],['Hard','Sukar']];
+const TACTICS={
+  free:{level:['Free Piece','Buah Percuma'],task:['A black piece has <b>no protection</b>. Take it!','Satu buah hitam <b>tidak dilindungi</b>. Tangkap!']},
+  fork:{level:['Fork','Fork (Garpu)'],task:['Attack <b>two pieces at once</b> with one move!','Serang <b>dua buah serentak</b> dengan satu langkah!']},
+  pin:{level:['Pin','Pin (Ikat)'],task:['Attack a piece that <b>cannot run away</b>!','Serang buah yang <b>tidak boleh lari</b>!']},
+  skewer:{level:['Skewer','Skewer (Cucuk)'],task:['Attack a big piece and win the one <b>behind it</b>!','Serang buah besar dan menangi buah <b>di belakangnya</b>!']},
+  disc:{level:['Discovered Attack','Serangan Terbuka'],task:['Move one piece to <b>open an attack</b> by another!','Gerakkan satu buah untuk <b>buka serangan</b> buah lain!']}
+};
+const ENDINGS={
+  Q:{level:['Queen','Permaisuri'],task:['Checkmate with <b>Queen and King</b>. No stalemate!','Mat dengan <b>Permaisuri dan Raja</b>. Jangan buntu!']},
+  R:{level:['Rook','Benteng'],task:['Checkmate with <b>Rook and King</b>. Push him to the edge!','Mat dengan <b>Benteng dan Raja</b>. Tolak dia ke tepi!']},
+  P:{level:['Pawn','Bidak'],task:['Take your <b>pawn</b> safely to the other side!','Bawa <b>Bidak</b> dengan selamat ke hujung papan!']}
+};
+function mateItems(list,n){return list.map(([fen,line],i)=>({fen,line:line.split(' '),level:LEVELS[Math.min(2,Math.floor(i*3/list.length))],
+  task:['You are White. Find <b>checkmate in '+n+' moves</b>!','Anda Putih. Cari <b>mat dalam '+n+' langkah</b>!']}));}
+
+const COURSES={
+  mate2:new Course({id:'mate2',icon:'White_Queen',mate:true,title:['Mate in 2','Mate in 2'],
+    desc:['Two-move combinations\nthat force checkmate','Gabungan dua langkah\nyang memaksa mat'],
+    tag:['Think one move ahead!','Fikir satu langkah ke depan!'],
+    about:['1. Make a strong move<br>2. Black answers<br>3. Give <b>checkmate</b>!<br>Look at every <b>check</b> first.','1. Buat langkah yang kuat<br>2. Hitam membalas<br>3. Beri <b>mat</b>!<br>Lihat semua langkah <b>syah</b> dahulu.'],
+    fact:['🌟 Sometimes you give away a piece to win the King!','🌟 Kadangkala kita korbankan buah untuk menang!'],
+    items:mateItems(MATE2_PUZZLES,2)}),
+  mate3:new Course({id:'mate3',icon:'White_Rook',mate:true,title:['Mate in 3','Mate in 3'],
+    desc:['Advanced tactics\nleading to checkmate','Taktik lanjutan\nyang membawa kepada mat'],
+    tag:['Plan like a champion!','Rancang seperti juara!'],
+    about:['Find <b>three strong moves</b> in a row.<br>Black answers after each one.<br>Ask yourself: where can the King run?','Cari <b>tiga langkah kuat</b> berturut-turut.<br>Hitam membalas selepas setiap langkah.<br>Tanya diri: ke mana Raja boleh lari?'],
+    fact:['🌟 Take your time. Champions think before they move!','🌟 Jangan tergesa-gesa. Juara berfikir dahulu!'],
+    items:mateItems(MATE3_PUZZLES,3)}),
+  opening:new Course({id:'opening',icon:'White_Pawn',title:['Chess Opening','Pembukaan Catur'],
+    desc:['Control the center\nand develop your pieces','Kuasai tengah papan\ndan keluarkan buah anda'],
+    tag:['Start every game well!','Mulakan setiap permainan dengan baik!'],
+    about:['1. Put a <b>pawn in the centre</b><br>2. Bring out <b>Knights and Bishops</b><br>3. <b>Castle</b> to keep your King safe','1. Letak <b>Bidak di tengah</b><br>2. Keluarkan <b>Kuda dan Gajah</b><br>3. Buat <b>rokade</b> supaya Raja selamat'],
+    fact:['🌟 Read the tip above the board, then make the move!','🌟 Baca tip di atas papan, kemudian buat langkah itu!'],
+    items:OPENINGS.map(([name,black,line,tips])=>({fen:START_FEN,line:line.split(' '),black,tips,level:[name,name]}))}),
+  middlegame:new Course({id:'middlegame',icon:'White_Bishop',title:['Middle Game','Permainan Tengah'],
+    desc:['Attack, defend, and\nexecute your strategy','Serang, bertahan dan\nlaksanakan strategi anda'],
+    tag:['Win pieces with clever tricks!','Menangi buah dengan taktik bijak!'],
+    about:['<b>Fork</b>: attack two pieces at once<br><b>Pin</b>: a piece that cannot move away<br><b>Skewer</b>: win the piece behind<br><b>Discovered attack</b>: open the way for another piece','<b>Fork</b>: serang dua buah serentak<br><b>Pin</b>: buah yang tidak boleh lari<br><b>Skewer</b>: menangi buah di belakang<br><b>Serangan terbuka</b>: buka laluan untuk buah lain'],
+    fact:['🌟 Before every move, ask: is any piece not protected?','🌟 Sebelum setiap langkah, tanya: ada buah yang tidak dilindungi?'],
+    items:TACTIC_PUZZLES.map(([kind,fen,line])=>Object.assign({fen,line:line.split(' ')},TACTICS[kind]))}),
+  endgame:new Course({id:'endgame',icon:'White_knight',title:['End Game','Permainan Akhir'],
+    desc:['Convert your advantage\ninto a victory','Tukar kelebihan anda\nmenjadi kemenangan'],
+    tag:['Finish the game and win!','Tamatkan permainan dan menang!'],
+    about:['<b>Queen or Rook</b>: push the King to the edge, bring your own King closer, then checkmate.<br><b>Pawn</b>: let your King walk in front to clear the way.','<b>Permaisuri atau Benteng</b>: tolak Raja ke tepi, bawa Raja anda hampir, kemudian mat.<br><b>Bidak</b>: biar Raja anda di depan untuk buka laluan.'],
+    fact:['🌟 Watch out for stalemate! If Black cannot move and is not in check, it is a draw.','🌟 Awas buntu! Jika Hitam tiada langkah dan tidak disyah, permainan seri.'],
+    items:ENDGAME_PUZZLES.map(fen=>{const kind=/Q/.test(fen)?'Q':/R/.test(fen)?'R':'P';return Object.assign({fen,kind},ENDINGS[kind]);})})
+};
+
 const ADVANCED_MODULES = [
   {
     id:"mate1", title:"Mate in 1",
@@ -1770,36 +2406,11 @@ const ADVANCED_MODULES = [
     desc:"Find the single move\nthat checkmates the King",
     badge:"New", badgeClass:"new", text:()=>({title:mt('title'),desc:mt('desc')}), start:()=>M1.start()
   },
-  {
-    id:"mate2", title:"Mate in 2",
-    assetKey:"White_Queen",
-    desc:"Two-move combinations\nthat force checkmate",
-    badge:"Coming Soon", badgeClass:"soon"
-  },
-  {
-    id:"mate4", title:"Mate in 3",
-    assetKey:"White_Rook",
-    desc:"Advanced tactics\nleading to checkmate",
-    badge:"Coming Soon", badgeClass:"soon"
-  },
-  {
-    id:"opening", title:"Chess Opening",
-    assetKey:"White_Pawn",
-    desc:"Control the center\nand develop your pieces",
-    badge:"Coming Soon", badgeClass:"soon"
-  },
-  {
-    id:"middlegame", title:"Middle Game",
-    assetKey:"White_Bishop",
-    desc:"Attack, defend, and\nexecute your strategy",
-    badge:"Coming Soon", badgeClass:"soon"
-  },
-  {
-    id:"endgame", title:"End Game",
-    assetKey:"White_knight",
-    desc:"Convert your advantage\ninto a victory",
-    badge:"Coming Soon", badgeClass:"soon"
-  },
+  {id:"mate2",assetKey:"White_Queen",badge:"New",badgeClass:"new",text:()=>({title:COURSES.mate2.t(COURSES.mate2.title),desc:COURSES.mate2.t(COURSES.mate2.desc)}),start:()=>COURSES.mate2.start()},
+  {id:"mate3",assetKey:"White_Rook",badge:"New",badgeClass:"new",text:()=>({title:COURSES.mate3.t(COURSES.mate3.title),desc:COURSES.mate3.t(COURSES.mate3.desc)}),start:()=>COURSES.mate3.start()},
+  {id:"opening",assetKey:"White_Pawn",badge:"New",badgeClass:"new",text:()=>({title:COURSES.opening.t(COURSES.opening.title),desc:COURSES.opening.t(COURSES.opening.desc)}),start:()=>COURSES.opening.start()},
+  {id:"middlegame",assetKey:"White_Bishop",badge:"New",badgeClass:"new",text:()=>({title:COURSES.middlegame.t(COURSES.middlegame.title),desc:COURSES.middlegame.t(COURSES.middlegame.desc)}),start:()=>COURSES.middlegame.start()},
+  {id:"endgame",assetKey:"White_knight",badge:"New",badgeClass:"new",text:()=>({title:COURSES.endgame.t(COURSES.endgame.title),desc:COURSES.endgame.t(COURSES.endgame.desc)}),start:()=>COURSES.endgame.start()},
 ];
 
 function buildAdvancedCards(){
@@ -1813,7 +2424,7 @@ function buildAdvancedCards(){
     if(m.start)card.addEventListener("click",m.start);
     card.innerHTML=
       '<div class="hb-card-icon"><img src="'+ASSETS[m.assetKey]+'" alt="'+text.title+'"></div>'
-      +'<div class="hb-card-badge '+m.badgeClass+'">'+m.badge+'</div>'
+      +'<div class="hb-card-badge '+m.badgeClass+'">'+(LANG==='BM'?'Baru':m.badge)+'</div>'
       +'<div class="hb-card-title">'+text.title+'</div>'
       +'<div class="hb-card-desc">'+text.desc.replace("\n","<br>")+'</div>';
     grid.appendChild(card);
@@ -2000,6 +2611,7 @@ const G={
   goHome(){
     G.clearBanner();
     M1.stop();M1.showing=-1;S.mode='piece';
+    if(CUR){CUR.stop();CUR.showing=-1;CUR=null;}
     hide('sc-dashboard');hide('sc-learn');
     buildHomeCards();buildAdvancedCards();updateBadge();
     document.getElementById('home-area').classList.add('active');
