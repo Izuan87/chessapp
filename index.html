@@ -212,9 +212,11 @@ body.auth-ready .logout-btn{display:inline-block}
 #puzzle-label{display:none}
 #instruction{font-size:.82rem;font-weight:800;color:#1a86bb;text-align:center;padding:2px 0 4px;min-height:22px}
 #board-wrap{display:flex;align-items:center;justify-content:center;flex:1;min-height:0;width:100%}
-#board{display:grid;grid-template-columns:repeat(8,1fr);border:3px solid #b58863;border-radius:4px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.25);max-width:100%;max-height:100%;aspect-ratio:1/1}
+#board{position:relative;display:grid;grid-template-columns:repeat(8,1fr);border:3px solid #b58863;border-radius:4px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.25);max-width:100%;max-height:100%;aspect-ratio:1/1}
 #board.shake{animation:shake .4s}
 /* a-h and 1-8 sit outside the board, so pieces never cover them */
+/* Arrow from where a piece was to where it is now */
+.move-arrow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;opacity:.9}
 #board-frame{display:grid;grid-template-columns:20px auto;grid-template-rows:auto 20px}
 #ranks,#files{display:flex;color:#6b4522;font-weight:800;font-size:.85rem;line-height:1}
 #ranks{flex-direction:column;margin-top:3px}
@@ -1200,6 +1202,15 @@ function drawCoordinates(cs){
   document.getElementById('game-area').style.setProperty('--board',(cs*8+6)+'px');
 }
 
+// Draws an arrow for the last move. Squares are [row, column]. It stops at the edge of the piece so the piece stays clear.
+function drawArrow(board,from,to){
+  const x1=from[1]+.5,y1=from[0]+.5,dx=to[1]-from[1],dy=to[0]-from[0],len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len;
+  const at=(d,side)=>(x1+ux*d-uy*side).toFixed(3)+','+(y1+uy*d+ux*side).toFixed(3),tip=len-.36,neck=tip-.34;
+  board.insertAdjacentHTML('beforeend','<svg class="move-arrow" viewBox="0 0 8 8" aria-hidden="true"><path d="M'
+    +[at(0,.08),at(neck,.08),at(neck,.24),at(tip,0),at(neck,-.24),at(neck,-.08),at(0,-.08)].join('L')
+    +'Z" fill="#1565c0" stroke="#fff" stroke-width=".05" stroke-linejoin="round"/></svg>');
+}
+
 // Hint and Info buttons, the same in every module.
 function drawTools(hintOff,onHint,onInfo,count,level){
   document.getElementById('progress-wrap').innerHTML='<div class="m1-tools">'
@@ -1258,6 +1269,7 @@ function render(){
     if(S.hintTo&&S.hintTo[0]===r&&S.hintTo[1]===c)cell.classList.add('m1-hint');
     board.appendChild(cell);
   }
+  if(S.last)drawArrow(board,S.last[0],S.last[1]);
   renderHud();
   document.getElementById('puzzle-label').textContent='';
   document.getElementById('instruction').innerHTML=S.hintTo?mt('hintSquare'):getInstr(piece.id);
@@ -1970,6 +1982,7 @@ const M1={
       }
       el.appendChild(cell);
     }
+    if(this.last.length)drawArrow(el,[this.last[0]>>3,this.last[0]&7],[this.last[1]>>3,this.last[1]&7]);
   }
 };
 M1.cur=M1;
@@ -2092,7 +2105,7 @@ const G={
     }
     if(S.sel&&isMove(r,c)){
       const capturing=isStar(r,c);
-      S.pos=[r,c];S.sel=false;S.moves=[];S.hintTo=null;
+      S.last=[[pr,pc],[r,c]];S.pos=[r,c];S.sel=false;S.moves=[];S.hintTo=null;
       if(capturing){
         S.collecting.add(r+','+c);S.score+=1;SFX.collect();render();
         const el=getCellEl(r,c);if(el)spawnSparkles(el);
@@ -2143,7 +2156,7 @@ const G={
     },1000);
     S._autoTimer=failTimer;
   },
-  remember(){S.hints=0;S.hintTo=null;S.first={pos:[...S.pos],stars:S.stars.map(s=>[...s])};},
+  remember(){S.hints=0;S.hintTo=null;S.last=null;S.first={pos:[...S.pos],stars:S.stars.map(s=>[...s])};},
   useHint(){
     if(!S.active||S.collecting.size)return;
     S.hints++;SFX.select();
@@ -2157,7 +2170,7 @@ const G={
     rookTalk('rb-tip',tr('stuck'),tr('stuckSub'));
     S._autoTimer=setTimeout(()=>{
       G.clearBanner();
-      S.pos=[...S.first.pos];S.stars=S.first.stars.map(s=>[...s]);S.active=true;
+      S.last=null;S.pos=[...S.first.pos];S.stars=S.first.stars.map(s=>[...s]);S.active=true;
       render();SFX.card();
     },3000);
   },
