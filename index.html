@@ -456,6 +456,14 @@ body:has(#game-area.active) #hero-count{display:none}
 @media (max-width:699px){body:has(#game-area.active) #btn-leaderboard-top{display:none}}
 #sc-leaderboard .panel{max-width:680px;width:100%;padding:0 24px 24px}
 #sc-leaderboard .dbhdr{margin:0 -24px 16px;padding-left:24px}
+.lb-cheer{display:flex;align-items:center;gap:20px;margin-bottom:16px}
+.lb-cheer img{width:104px;height:104px;object-fit:contain;flex:none;filter:drop-shadow(0 4px 5px rgba(0,0,0,.22));animation:lb-hop 1s ease-in-out 3}
+.lb-say{position:relative;flex:1;min-width:0;padding:14px 20px;border:3px solid #f0a500;border-radius:18px;background:#fff8e6;color:#333;text-align:left}
+.lb-say::before{content:'';position:absolute;left:-11px;top:50%;width:16px;height:16px;border:solid #f0a500;border-width:0 0 3px 3px;background:#fff8e6;transform:translateY(-50%) rotate(45deg)}
+.lb-say b{display:block;font-family:'Fredoka One','Nunito',sans-serif;font-weight:400;font-size:1.35rem;line-height:1.2;overflow-wrap:anywhere}
+.lb-say span{display:block;margin-top:4px;font-size:1rem;font-weight:700;line-height:1.3}
+@keyframes lb-hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-9px) rotate(-3deg)}}
+@media (prefers-reduced-motion:reduce){.lb-cheer img{animation:none}}
 .lb-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:1.05rem;color:#333}
 .lb-table th{padding:11px 14px;background:#1a76a8;color:#fff;font-size:.95rem;font-weight:800;text-align:left}
 .lb-table th:first-child{width:76px;border-radius:8px 0 0 0;text-align:center}
@@ -471,6 +479,8 @@ body:has(#game-area.active) #hero-count{display:none}
   #sc-leaderboard .panel{padding:0 12px 14px}
   #sc-leaderboard .dbhdr{margin:0 -12px 12px;padding-left:14px}
   .lb-table{font-size:1rem}
+  .lb-cheer{gap:14px;margin-bottom:12px}.lb-cheer img{width:72px;height:72px}
+  .lb-say{padding:10px 13px}.lb-say b{font-size:1.1rem}.lb-say span{font-size:.9rem}
   .lb-table th,.lb-table td{padding-left:8px;padding-right:8px}
   .lb-table th:first-child{width:50px}.lb-table th:last-child{width:96px}
 }
@@ -1301,6 +1311,18 @@ const LB={
     }catch(e){}
     this.busy=false;
   },
+  // Super Rook congratulates whoever is first, and speaks to the player directly when it is them.
+  cheer(top){
+    const bm=LANG==='BM',first=top.filter(x=>x.place===1),mine=first.some(x=>x.me),box=document.createElement('div');
+    const names=first.length>3?(bm?first.length+' juara':first.length+' champions'):first.map(x=>x.name).join(bm?' dan ':' and ');
+    const say=[(bm?'Tahniah, ':'Congratulations, ')+names+'!',
+      mine?(bm?'Kamu di tempat pertama! Teruskan!':'You are in first place! Keep it up!'):(bm?'Juara Catur Cilik! Jom kejar mereka!':'Champion of Catur Cilik! Can you catch up?')];
+    box.className='lb-cheer';
+    const img=document.createElement('img'),b=document.createElement('div');
+    img.src=LOGO_SRC;img.alt='Super Rook';b.className='lb-say';
+    say.forEach((t,i)=>{const e=document.createElement(i?'span':'b');e.textContent=t;b.appendChild(e);});
+    box.append(img,b);return box;
+  },
   async open(){
     const bm=LANG==='BM',T=(e,m)=>bm?m:e,body=document.getElementById('lb-body');
     SFX.card();
@@ -1338,7 +1360,7 @@ const LB={
       };
       r.top.forEach(x=>row(x));
       if(r.me&&!r.top.some(x=>x.me))row(r.me,true);
-      body.innerHTML='';body.appendChild(table);
+      body.innerHTML='';body.append(this.cheer(r.top),table);
       if(!r.me){const p=document.createElement('div');p.className='lb-note';p.textContent=T('Solve a puzzle to join the list!','Selesaikan puzzle untuk masuk senarai!');body.appendChild(p);}
     }catch(e){
       note(T('The leaderboard is not available right now.','Papan juara tidak dapat dibuka sekarang.'),T('Try again','Cuba lagi'),()=>this.open());
