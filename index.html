@@ -309,14 +309,16 @@ body:has(#game-area.active) #hero-count{display:none}
 .panel-ask{position:relative}
 #lock-text{font-size:.95rem;font-weight:700;color:#555;line-height:1.45;margin:-8px 0 18px;text-wrap:balance}
 .ask-actions a{flex:1;display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:23px;font-weight:800;font-size:1rem;text-decoration:none}
-#lock-signup{background:#f0a500;color:#3d2a00}
-#lock-again{margin-top:12px;min-height:44px;width:100%;border:0;background:none;color:#1a76a8;font-family:'Nunito','Segoe UI',sans-serif;font-weight:800;font-size:.95rem;cursor:pointer}
-#lock-again[hidden]{display:none}
 .hb-card-tag{display:inline-block;margin-top:7px;padding:3px 10px;border-radius:12px;font-size:.72rem;font-weight:800;background:#e3f6ea;color:#17683a}
 .hb-card-tag{white-space:nowrap}
 @media (max-width:480px){.hb-card-tag{padding:3px 7px}}
 @media (max-width:350px){.hb-card{padding-left:5px;padding-right:5px}.hb-card-tag{padding:3px 5px}}
 .hb-card-tag.locked{background:#fff1d0;color:#7a5200}
+.hb-card.shut .hb-card-icon{opacity:.35}
+.hb-need{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;margin-bottom:10px;padding:10px 14px;border-radius:8px;background:#fff1d0;color:#5c3f00;font-size:.9rem;font-weight:800;line-height:1.3}
+.hb-need[hidden]{display:none}
+.hb-need i{grid-column:1/-1;height:10px;border-radius:5px;background:#fff;overflow:hidden}
+.hb-need u{display:block;height:100%;border-radius:5px;background:#f0a500}
 .ask-actions button:hover{filter:brightness(.95)}
 .ask-actions button:focus-visible{outline:3px solid #f0a500;outline-offset:2px}
 /* Mate in 1 */
@@ -552,8 +554,10 @@ body:has(#game-area.active) #hero-count{display:none}
     <div class="hb-section-title" id="advanced-modules-title">Intermediate Modules</div>
     <div class="hb-grid" id="advanced-cards-grid"></div>
     <div class="hb-section-title" id="puzzle-modules-title">Advanced Modules</div>
+    <div class="hb-need" id="puzzle-need" hidden></div>
     <div class="hb-grid" id="puzzle-cards-grid"></div>
     <div class="hb-section-title" id="expert-modules-title">Expert Modules</div>
+    <div class="hb-need" id="expert-need" hidden></div>
     <div class="hb-grid" id="expert-cards-grid"></div>
   </div>
 
@@ -595,7 +599,7 @@ body:has(#game-area.active) #hero-count{display:none}
   </div>
 </div>
 
-<!-- MEMBERS ONLY -->
+<!-- LOCKED SECTION -->
 <div class="overlay" id="sc-lock" role="dialog" aria-modal="true" aria-labelledby="lock-title">
   <div class="panel panel-ask">
     <button type="button" class="login-close" id="lock-close" onclick="hide('sc-lock')" aria-label="Close">✕</button>
@@ -603,10 +607,8 @@ body:has(#game-area.active) #hero-count{display:none}
     <h2 id="lock-title"></h2>
     <p id="lock-text"></p>
     <div class="ask-actions">
-      <button type="button" class="ask-main" id="lock-login" onclick="hide('sc-lock');askLogin()"></button>
-      <a class="ask-plain" id="lock-signup" href="/subs/"></a>
+      <button type="button" class="ask-main" id="lock-go"></button>
     </div>
-    <button type="button" id="lock-again" onclick="hide('sc-lock');PZ.replayFree()"></button>
   </div>
 </div>
 
@@ -727,7 +729,7 @@ const Auth={
   // Playing never needs a login. This only switches the header between Log In / Sign Up and Logout.
   showAccount(loggedIn){
     document.body.classList.toggle('auth-ready',loggedIn);
-    if(typeof PUZZLE_ALL!=='undefined'){buildPuzzleCards();PZ.checkOpen();}
+    
   },
   setBusy(isBusy){
     const submit=document.getElementById('login-submit');
@@ -809,7 +811,6 @@ const Auth={
         form.reset();
         this.showAccount(true);
         closeLogin();
-        PZ.afterLogin();
       }catch(error){
         this.setStatus(error.message||tr('loginFailed'),false);
       }finally{
@@ -1990,15 +1991,16 @@ const M1={
     const stars=Math.max(1,3-S.fails-this.used);
     S.streak++;S.score+=stars;
     GP.add(this.id,stars);updateBadge();
-    const lastOne=this.idx===this.puzzles.length-1;
+    const lastOne=this.idx===this.puzzles.length-1,sec=this.section||0,wasOpen=sec<2&&sectionOpen(sec+1);
     this.solved=Math.max(this.solved,this.idx+1);
     this.idx=lastOne?0:this.idx+1;
     this.save();
+    const opened=sec<2&&!wasOpen&&sectionOpen(sec+1);
     // Keep showing the solved puzzle's number until the next one loads.
     this.msg='';this.showing=lastOne?this.puzzles.length-1:this.idx-1;
     render();
     launchConfetti();SFX.win();
-    rookTalk('rb-win',lastOne?mt('allDone').replace('60',this.puzzles.length):rookLine(stars),mt('mate')+' '+'⭐'.repeat(stars)+'☆'.repeat(3-stars));
+    rookTalk('rb-win',opened?(LANG==='BM'?tr(SECTION_NAME[sec+1])+' sudah dibuka!':'You opened the '+tr(SECTION_NAME[sec+1])+'!'):lastOne?mt('allDone').replace('60',this.puzzles.length):rookLine(stars),mt('mate')+' '+'⭐'.repeat(stars)+'☆'.repeat(3-stars));
     rookStars();
     this.later(()=>{this.showing=-1;this.setup();},lastOne?5000:4000);
   },
@@ -2056,7 +2058,8 @@ const MATE1_ALL=[M1].concat(MATE1_PIECES.map(p=>Object.assign(Object.create(M1),
 
 const ADVANCED_MODULES = MATE1_ALL.map(m=>({
   id:m.id,assetKey:m.piece?m.icon:'White_King',
-  text:()=>({title:m.text('title'),desc:m.text('desc')}),start:()=>m.start()
+  text:()=>({title:m.text('title'),desc:m.text('desc')}),start:()=>m.start(),
+  progress:()=>{const d=solvedIn(m),all=m.puzzles.length;return d>=all?(LANG==='BM'?'✓ Selesai':'✓ Done'):d+' / '+all;}
 }));
 
 function buildAdvancedCards(){
@@ -2071,7 +2074,8 @@ function buildAdvancedCards(){
     card.innerHTML=
       '<div class="hb-card-icon"><img src="'+ASSETS[m.assetKey]+'" alt="'+text.title+'"></div>'
       +'<div class="hb-card-title">'+text.title+'</div>'
-      +'<div class="hb-card-desc">'+text.desc.replace("\n","<br>")+'</div>';
+      +'<div class="hb-card-desc">'+text.desc.replace("\n","<br>")+'</div>'
+      +'<div class="hb-card-tag">'+m.progress()+'</div>';
     grid.appendChild(card);
   });
 }
@@ -3184,41 +3188,11 @@ const PZ=Object.assign(Object.create(M1),{
     if(key==='introFact')return p?p.fact[l]:T.mixFact[l];
     return T[key]?T[key][l]:mt(key);
   },
-  locked100(i){return !Auth.user&&i>=this.free;},
   start(){
-    this.load();
-    if(this.locked100(this.idx)){PZ.lock(this);return;}
+    if(!sectionOpen(this.section)){showSectionLock(this.section);return;}
     M1.start.call(this);
   },
-  // Logging in opens everything. Without it, the player gets the free puzzles only.
-  lock(m){
-    const bm=LANG==='BM',free=m.free,all=PUZZLE_TOTAL.toLocaleString('en');
-    PZ.waiting=m;
-    document.getElementById('lock-title').textContent=free?(bm?'Puzzle percuma sudah tamat!':'You reached the end of the free puzzles!'):(bm?'Modul ini untuk ahli sahaja':'This module is for members');
-    document.getElementById('lock-text').textContent=bm?'Log masuk sebagai ahli untuk buka semua '+all+' puzzle.':'Log in as a member to open all '+all+' puzzles.';
-    document.getElementById('lock-login').textContent=tr('login');
-    document.getElementById('lock-signup').textContent=tr('signup');
-    const again=document.getElementById('lock-again');
-    again.hidden=!free;again.textContent=bm?'Main semula puzzle percuma':'Play the free puzzles again';
-    SFX.card();show('sc-lock');
-  },
-  replayFree(){const m=PZ.waiting;m.load();m.idx=0;m.save();M1.start.call(m);},
-  // After logging in from the lock pop-up, go straight on to the furthest puzzle.
-  afterLogin(){
-    const m=PZ.waiting;PZ.waiting=null;
-    if(!m)return;
-    m.load();if(m.idx<m.solved&&m.solved<m.puzzles.length)m.idx=m.solved;
-    m.save();M1.start.call(m);
-  },
-  // The login ran out or the player logged out in the middle of a members' puzzle.
-  checkOpen(){
-    const m=M1.cur;
-    if(m.plan&&S.mode===m.id&&m.locked100(m.idx)){G.goHome();PZ.lock(m);}
-  },
-  setup(){
-    if(this.locked100(this.idx)){G.goHome();PZ.lock(this);return;}
-    this.step=0;M1.setup.call(this);
-  },
+  setup(){this.step=0;M1.setup.call(this);},
   pair(m){return[Chess1.sq(m.slice(0,2)),Chess1.sq(m.slice(2,4))];},
   last1(){return this.step===this.plan-1;}, // the move that must be checkmate
   // The right move now: from the puzzle, or for the last move any checkmate on the board.
@@ -3303,29 +3277,56 @@ const PZ=Object.assign(Object.create(M1),{
 // Two sections of six, in the same order as the Intermediate ones: a mixed module, then one for each piece.
 const PLAN_MODULES=n=>[null].concat(MATE1_PIECES).map(p=>{
   const kind=p?p.id.replace('mate1_',''):'mix',id='plan'+n+'_'+kind;
-  // Without a login: the first 50 of Mate in 2 and of Mate in 2: Queen.
-  const free=n===2&&(kind==='mix'||kind==='queen')?50:0;
-  return Object.assign(Object.create(PZ),{plan:n,piece:p,id,KEY:'caturcilik_'+id+'_v1',icon:p?p.icon:'White_King',free,puzzles:PUZZLES_PLAN[n][kind]});
+  return Object.assign(Object.create(PZ),{plan:n,piece:p,id,section:n-1,KEY:'caturcilik_'+id+'_v1',icon:p?p.icon:'White_King',puzzles:PUZZLES_PLAN[n][kind]});
 });
 const PUZZLE_SECTIONS=[['puzzle-cards-grid',PLAN_MODULES(2)],['expert-cards-grid',PLAN_MODULES(3)]];
 const PUZZLE_ALL=PUZZLE_SECTIONS.flatMap(x=>x[1]);
+// Each section opens when every puzzle in the section before it is solved: Intermediate, then Advanced, then Expert.
+const SECTION_NAME=['advModules','puzzleModules','expertModules'];
+const SECTIONS=[MATE1_ALL,PUZZLE_SECTIONS[0][1],PUZZLE_SECTIONS[1][1]];
+function solvedIn(m){
+  try{return Math.min(m.puzzles.length,Math.max(0,parseInt(JSON.parse(localStorage.getItem(m.KEY)||'{}').solved,10)||0));}catch(e){return 0;}
+}
+function sectionProgress(n){
+  return SECTIONS[n].reduce((t,m)=>({done:t.done+solvedIn(m),all:t.all+m.puzzles.length}),{done:0,all:0});
+}
+function sectionOpen(n){
+  if(n===0)return true;
+  const x=sectionProgress(n-1);
+  return x.done>=x.all&&sectionOpen(n-1);
+}
+// Tapping a locked box says what to finish, and the button goes to the next unfinished box.
+function showSectionLock(n){
+  while(!sectionOpen(n-1))n--;
+  const bm=LANG==='BM',x=sectionProgress(n-1),now=tr(SECTION_NAME[n-1]),next=tr(SECTION_NAME[n]);
+  document.getElementById('lock-title').textContent=bm?'Siapkan '+now+' dahulu!':'Finish the '+now+' first!';
+  document.getElementById('lock-text').textContent=bm?'Kamu sudah selesaikan '+x.done+' daripada '+x.all+' puzzle. Siapkan semua untuk buka '+next+'.'
+    :'You solved '+x.done+' of '+x.all+' puzzles. Finish them all to open the '+next+'.';
+  const go=document.getElementById('lock-go');
+  go.textContent=bm?'Jom sambung':'Keep playing';
+  go.onclick=()=>{hide('sc-lock');SECTIONS[n-1].find(m=>solvedIn(m)<m.puzzles.length).start();};
+  SFX.card();show('sc-lock');
+}
 const PUZZLE_TOTAL=PUZZLE_ALL.reduce((n,m)=>n+m.puzzles.length,0);
 
 function buildPuzzleCards(){
   const bm=LANG==='BM';
   showPuzzleCount();
-  PUZZLE_SECTIONS.forEach(([gridId,modules])=>{
-    const grid=document.getElementById(gridId);
+  PUZZLE_SECTIONS.forEach(([gridId,modules],k)=>{
+    const grid=document.getElementById(gridId),open=sectionOpen(k+1),x=sectionProgress(k);
+    const need=document.getElementById(gridId.replace('cards-grid','need')),before=tr(SECTION_NAME[k]);
+    need.hidden=open;
+    need.innerHTML=open?'':'<span>🔒 '+(bm?'Siapkan '+before+' untuk buka':'Finish the '+before+' to open')+'</span><b>'+x.done+' / '+x.all+'</b><i><u style="width:'+x.done/x.all*100+'%"></u></i>';
     grid.innerHTML='';
     modules.forEach(m=>{
-      const card=document.createElement('div'),free=m.free;
-      const tag=Auth.user?m.puzzles.length+(bm?' puzzle':' puzzles'):free?(bm?free+' percuma':free+' free'):(bm?'🔒 Ahli':'🔒 Members');
-      card.className='hb-card';
+      const card=document.createElement('div'),done=solvedIn(m),all=m.puzzles.length;
+      const tag=!open?(bm?'🔒 Kunci':'🔒 Locked'):done>=all?(bm?'✓ Selesai':'✓ Done'):done?done+' / '+all:all+(bm?' puzzle':' puzzles');
+      card.className='hb-card'+(open?'':' shut');
       card.addEventListener('click',()=>m.start());
       card.innerHTML='<div class="hb-card-icon"><img src="'+ASSETS[m.icon]+'" alt=""></div>'
         +'<div class="hb-card-title">'+m.text('title')+'</div>'
         +'<div class="hb-card-desc">'+m.text('desc').replace('\n','<br>')+'</div>'
-        +'<div class="hb-card-tag'+(!Auth.user&&!free?' locked':'')+'">'+tag+'</div>';
+        +'<div class="hb-card-tag'+(open?'':' locked')+'">'+tag+'</div>';
       grid.appendChild(card);
     });
   });
