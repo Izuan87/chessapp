@@ -454,14 +454,26 @@ body:has(#game-area.active) #hero-count{display:none}
 /* Phones: the pills on one row, the two buttons side by side under them */
 @media (max-width:560px){#hero{padding-left:12px;padding-right:12px}#hero-hud{gap:8px}#btn-leaderboard-top{order:1}#btn-dashboard-top{order:2}#btn-leaderboard-top,#btn-dashboard-top{padding:8px 11px;font-size:.84rem;white-space:nowrap}}
 @media (max-width:699px){body:has(#game-area.active) #btn-leaderboard-top{display:none}}
-.lb-list{list-style:none;display:grid;gap:6px;margin:0;padding:0}
-.lb-list li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:44px;padding:4px 14px 4px 6px;border-radius:10px;background:#f7f9fc;font-size:1rem;font-weight:800;color:#333}
-.lb-list li>span:first-child{text-align:center;font-weight:900;color:#5e6b78}
-.lb-list li>span:first-child.m{font-size:1.5rem;line-height:1}
-.lb-list li>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lb-list li>span:last-child{font-weight:900;color:#7a5200;white-space:nowrap}
-.lb-list li.me{background:#e3f1fa;box-shadow:inset 0 0 0 2px #2b9fd8}
-.lb-list li.gap{margin-top:10px}
+#sc-leaderboard .panel{max-width:680px;width:100%;padding:0 24px 24px}
+#sc-leaderboard .dbhdr{margin:0 -24px 16px;padding-left:24px}
+.lb-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:1.05rem;color:#333}
+.lb-table th{padding:11px 14px;background:#1a76a8;color:#fff;font-size:.95rem;font-weight:800;text-align:left}
+.lb-table th:first-child{width:76px;border-radius:8px 0 0 0;text-align:center}
+.lb-table th:last-child{width:130px;border-radius:0 8px 0 0;text-align:right}
+.lb-table td{height:48px;padding:6px 14px;border-bottom:1px solid #dfe6ec;font-weight:800}
+.lb-table td:first-child{text-align:center;color:#4b5a68}
+.lb-table td:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-table td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lb-table tr:nth-child(even) td{background:#f7f9fc}
+.lb-table tr.me td{background:#d9edf9;box-shadow:inset 0 2px 0 #2b9fd8,inset 0 -2px 0 #2b9fd8}
+.lb-table tr.gap td{border-top:10px solid #fff}
+@media (max-width:560px){
+  #sc-leaderboard .panel{padding:0 12px 14px}
+  #sc-leaderboard .dbhdr{margin:0 -12px 12px;padding-left:14px}
+  .lb-table{font-size:1rem}
+  .lb-table th,.lb-table td{padding-left:8px;padding-right:8px}
+  .lb-table th:first-child{width:50px}.lb-table th:last-child{width:96px}
+}
 .lb-note{padding:22px 8px;text-align:center;font-size:1rem;font-weight:700;color:#555;line-height:1.45;text-wrap:balance}
 .lb-note button{display:block;min-height:44px;margin:14px auto 0;padding:0 24px;border:0;border-radius:22px;background:#2b9fd8;color:#fff;font-family:'Nunito','Segoe UI',sans-serif;font-weight:800;font-size:1rem;cursor:pointer}
 #sc-lbjoin a{background:#f0a500;color:#3d2a00}
@@ -1316,17 +1328,17 @@ const LB={
       if(!r.ok&&r.error==='invalid token'){note(T('Please log in again to see the leaderboard.','Sila log masuk semula untuk lihat papan juara.'),tr('login'),again);return;}
       if(!r.ok)throw new Error(r.error);
       if(!r.top.length){note(T('Nobody is here yet. Solve a puzzle to be the first!','Belum ada sesiapa. Selesaikan puzzle untuk jadi yang pertama!'));return;}
-      const ol=document.createElement('ol');ol.className='lb-list';
+      const table=document.createElement('table'),head=table.createTHead().insertRow(),rows=table.createTBody();
+      table.className='lb-table';table.setAttribute('aria-labelledby','lb-title');
+      ['No.',T('User','Pengguna'),T('Score','Skor')].forEach(x=>{const th=document.createElement('th');th.scope='col';th.textContent=x;head.appendChild(th);});
       const row=(x,gap)=>{
-        const li=document.createElement('li'),n=document.createElement('span'),b=document.createElement('b'),st=document.createElement('span');
-        const medal={1:'🥇',2:'🥈',3:'🥉'}[x.place];
-        n.textContent=medal||x.place;if(medal){n.className='m';n.setAttribute('aria-label',x.place);}
-        b.textContent=x.name+(x.me?T(' (you)',' (kamu)'):'');st.textContent='⭐ '+Number(x.stars).toLocaleString('en');
-        li.className=(x.me?'me':'')+(gap?' gap':'');li.append(n,b,st);ol.appendChild(li);
+        const line=rows.insertRow(),medal={1:'🥇 ',2:'🥈 ',3:'🥉 '}[x.place]||'';
+        line.className=(x.me?'me':'')+(gap?' gap':'');
+        [x.place,medal+x.name+(x.me?T(' (you)',' (kamu)'):''),'⭐ '+Number(x.stars).toLocaleString('en')].forEach(v=>{line.insertCell().textContent=v;});
       };
       r.top.forEach(x=>row(x));
       if(r.me&&!r.top.some(x=>x.me))row(r.me,true);
-      body.innerHTML='';body.appendChild(ol);
+      body.innerHTML='';body.appendChild(table);
       if(!r.me){const p=document.createElement('div');p.className='lb-note';p.textContent=T('Solve a puzzle to join the list!','Selesaikan puzzle untuk masuk senarai!');body.appendChild(p);}
     }catch(e){
       note(T('The leaderboard is not available right now.','Papan juara tidak dapat dibuka sekarang.'),T('Try again','Cuba lagi'),()=>this.open());
