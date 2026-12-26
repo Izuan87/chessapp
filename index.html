@@ -311,26 +311,9 @@ body.auth-ready .account-btn{display:none!important}
 #lock-again{margin-top:12px;min-height:44px;width:100%;border:0;background:none;color:#1a76a8;font-family:'Nunito','Segoe UI',sans-serif;font-weight:800;font-size:.95rem;cursor:pointer}
 #lock-again[hidden]{display:none}
 .hb-card-tag{display:inline-block;margin-top:7px;padding:3px 10px;border-radius:12px;font-size:.72rem;font-weight:800;background:#e3f6ea;color:#17683a}
+.hb-card-tag{white-space:nowrap}
+@media (max-width:480px){.hb-card-tag{padding:3px 7px}}
 .hb-card-tag.locked{background:#fff1d0;color:#7a5200}
-/* Advanced Modules: 100 boxes of about 10 puzzles, each showing its first puzzle */
-.pz-head{display:flex;align-items:center;gap:8px;padding:12px 2px 8px;font-weight:800;font-size:1rem;color:#222}
-.pz-head img{width:30px;height:30px;object-fit:contain}
-.pz-head span{font-size:.8rem;font-weight:700;color:#5e6b78}
-.pz-boxes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:8px}
-@media (max-width:760px){.pz-boxes{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media (max-width:480px){.pz-boxes{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}}
-.pz-box{display:block;width:100%;padding:7px 7px 8px;border:2px solid transparent;border-radius:8px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08);cursor:pointer;font-family:'Nunito','Segoe UI',sans-serif;text-align:center;transition:transform .2s,box-shadow .2s,border-color .2s}
-.pz-box:hover{transform:translateY(-3px);box-shadow:0 6px 18px rgba(0,0,0,.14);border-color:#2b9fd8}
-.pz-box:active{transform:scale(.97)}
-.pz-box:focus-visible{outline:3px solid #f0a500;outline-offset:2px}
-.pz-mini{position:relative;display:block;aspect-ratio:1/1;border-radius:4px;overflow:hidden;background:repeating-conic-gradient(#b58863 0 25%,#f0d9b5 0 50%) 0 0/25% 25%}
-.pz-mini img{position:absolute;width:12.5%;height:12.5%;object-fit:contain;padding:.6%}
-.pz-box b{display:block;margin-top:6px;font-size:.88rem;font-weight:800;color:#222}
-.pz-box small{display:block;font-size:.8rem;font-weight:800;color:#5e6b78}
-.pz-box.locked .pz-mini{opacity:.45}
-.pz-box.locked small{color:#7a5200}
-.pz-box.done{border-color:#27ae60}
-.pz-box.done small{color:#17683a}
 .ask-actions button:hover{filter:brightness(.95)}
 .ask-actions button:focus-visible{outline:3px solid #f0a500;outline-offset:2px}
 /* Mate in 1 */
@@ -565,7 +548,7 @@ body.auth-ready .account-btn{display:none!important}
     <div class="hb-section-title" id="advanced-modules-title">Intermediate Modules</div>
     <div class="hb-grid" id="advanced-cards-grid"></div>
     <div class="hb-section-title" id="puzzle-modules-title">Advanced Modules</div>
-    <div id="puzzle-cards-grid"></div>
+    <div class="hb-grid" id="puzzle-cards-grid"></div>
   </div>
 
   <!-- GAME BOARD -->
@@ -2027,7 +2010,7 @@ const M1={
   showing:-1,
   render(){
     const n=this.showing>=0?this.showing:this.idx;
-    const total=this.puzzles.length,lvl=Math.min(2,Math.floor(n*3/total));
+    const total=this.puzzles.length,lvl=this.level!==undefined?this.level:Math.min(2,Math.floor(n*3/total));
     document.getElementById('hero-sub').textContent='';
     document.getElementById('instruction').innerHTML=this.msg?this.text(this.msg):'';
     drawTools(this.locked||this.hint>=2,'M1.cur.useHint()','M1.cur.intro()',mt('puzzle')+' '+(n+1)+' / '+total,mt('levels')[lvl]);
@@ -3143,7 +3126,7 @@ const PUZZLES_ADV={
 
 // Text is [English, Bahasa Melayu]. free = how many puzzles play without logging in (100 in total).
 const PUZZLE_TEXT={
-  win:{icon:'White_Rook',free:50,title:['Win a Piece','Tangkap Buah'],
+  win:{title:['Win a Piece','Tangkap Buah'],
     desc:['Capture a piece\nand stay ahead','Tangkap buah lawan\ndengan selamat'],
     instr:['You are White. Find the best piece to <b>capture</b>!','Anda Putih. Cari buah terbaik untuk <b>ditangkap</b>!'],
     wrong:['There is a better capture. Look at every black piece!','Ada tangkapan yang lebih baik. Lihat semua buah hitam!'],
@@ -3151,7 +3134,7 @@ const PUZZLE_TEXT={
     tag:['Take it when it is safe!','Tangkap apabila selamat!'],
     about:['Look for a black piece that:<br>1. Nobody is <b>protecting</b>, or<br>2. Is <b>worth more</b> than the piece you use','Cari buah hitam yang:<br>1. Tiada kawan yang <b>melindunginya</b>, atau<br>2. <b>Lebih bernilai</b> daripada buah yang anda guna'],
     fact:['🌟 Queen 9, Rook 5, Bishop 3, Knight 3, Pawn 1','🌟 Permaisuri 9, Benteng 5, Gajah 3, Kuda 3, Bidak 1']},
-  mate2:{icon:'White_Queen',free:50,title:['Mate in 2','Mat dalam 2'],
+  mate2:{title:['Mate in 2','Mat dalam 2'],
     desc:['Plan two moves\nto checkmate the King','Rancang dua langkah\nuntuk mat Raja lawan'],
     instr:['You are White. Find <b>checkmate</b> in two moves!','Anda Putih. Cari <b>mat</b> dalam dua langkah!'],
     second:['Great move! Now find the <b>checkmate</b>!','Langkah hebat! Sekarang cari <b>mat</b>!'],
@@ -3161,7 +3144,7 @@ const PUZZLE_TEXT={
     tag:['Think one move ahead!','Fikir satu langkah ke depan!'],
     about:['1. Find a strong first move<br>2. Black makes a move<br>3. You give <b>checkmate</b>!','1. Cari langkah pertama yang kuat<br>2. Hitam membuat langkah<br>3. Anda beri <b>mat</b>!'],
     fact:['🌟 Ask yourself: where can the King run?','🌟 Tanya diri: ke mana Raja boleh lari?']},
-  fork:{icon:'White_knight',free:0,title:['Tactics: Fork','Taktik: Serangan Berganda'],
+  fork:{title:['Fork','Serangan Berganda'],
     desc:['Attack two pieces\nwith one move','Serang dua buah\ndengan satu langkah'],
     instr:['You are White. Attack <b>two pieces</b> with one move!','Anda Putih. Serang <b>dua buah</b> dengan satu langkah!'],
     wrong:['Not the best fork. Look for two targets at once!','Bukan yang terbaik. Cari dua sasaran serentak!'],
@@ -3176,48 +3159,33 @@ const PZ=Object.assign(Object.create(M1),{
   text(key){
     const l=LANG==='BM'?1:0,t=PUZZLE_TEXT[this.kind];
     const own={introTag:t.tag,introDesc:t.about,introFact:t.fact}[key]||t[key];
+    if(key==='title')return own[l]+': '+mt('levels')[this.level];
     return own?own[l]:mt(key);
   },
-  locked100(i){return !Auth.user&&i>=PUZZLE_TEXT[this.kind].free;},
-  // Boxes of 10; the last box takes any left over.
-  boxes(){return Math.floor(this.puzzles.length/10);},
-  boxRange(n){return[n*10,n===this.boxes()-1?this.puzzles.length:n*10+10];},
-  // Boxes can be played in any order, so remember every solved puzzle, not only the furthest one.
-  load(){
-    M1.load.call(this);
-    let d=null;
-    try{d=JSON.parse(localStorage.getItem(this.KEY)||'{}').done;}catch(e){}
-    this.done=new Set(Array.isArray(d)?d:Array.from({length:this.solved},(_,i)=>i));
-  },
-  save(){try{localStorage.setItem(this.KEY,JSON.stringify({idx:this.idx,solved:this.solved,seenIntro:this.seenIntro,done:[...this.done]}));}catch(e){}},
-  win(){this.done.add(this.idx);M1.win.call(this);},
-  startBox(n){
+  locked100(i){return !Auth.user&&i>=this.free;},
+  start(){
     this.load();
-    const[a,b]=this.boxRange(n);
-    this.idx=a;
-    for(let i=a;i<b;i++)if(!this.done.has(i)){this.idx=i;break;}
-    if(this.locked100(this.idx)){PZ.lock(this,true);return;}
-    PZ.homeScroll=document.getElementById('home-area').scrollTop;
-    this.save();M1.start.call(this);
+    if(this.locked100(this.idx)){PZ.lock(this);return;}
+    M1.start.call(this);
   },
   // Logging in opens everything. Without it, the player gets the free puzzles only.
-  lock(m,box){
-    const bm=LANG==='BM',free=PUZZLE_TEXT[m.kind].free;
-    PZ.waiting=m;PZ.want=m.idx;
-    document.getElementById('lock-title').textContent=box?(bm?'Kotak ini untuk ahli sahaja':'This box is for members'):free?(bm?'Puzzle percuma sudah tamat!':'You reached the end of the free puzzles!'):(bm?'Taktik untuk ahli sahaja':'Tactics is for members');
+  lock(m){
+    const bm=LANG==='BM',free=m.free;
+    PZ.waiting=m;
+    document.getElementById('lock-title').textContent=free?(bm?'Puzzle percuma sudah tamat!':'You reached the end of the free puzzles!'):(bm?'Modul ini untuk ahli sahaja':'This module is for members');
     document.getElementById('lock-text').textContent=bm?'Log masuk sebagai ahli untuk buka semua 1,001 puzzle.':'Log in as a member to open all 1,001 puzzles.';
     document.getElementById('lock-login').textContent=tr('login');
     document.getElementById('lock-signup').textContent=tr('signup');
     const again=document.getElementById('lock-again');
-    again.hidden=!free;again.textContent=box?(bm?'Main puzzle percuma':'Play the free puzzles'):(bm?'Main semula puzzle percuma':'Play the free puzzles again');
+    again.hidden=!free;again.textContent=bm?'Main semula puzzle percuma':'Play the free puzzles again';
     SFX.card();show('sc-lock');
   },
   replayFree(){const m=PZ.waiting;m.load();m.idx=0;m.save();M1.start.call(m);},
-  // After logging in from the lock pop-up, go straight on to the puzzle they wanted.
+  // After logging in from the lock pop-up, go straight on to the furthest puzzle.
   afterLogin(){
     const m=PZ.waiting;PZ.waiting=null;
     if(!m)return;
-    m.load();m.idx=PZ.want;
+    m.load();if(m.idx<m.solved&&m.solved<m.puzzles.length)m.idx=m.solved;
     m.save();M1.start.call(m);
   },
   // The login ran out or the player logged out in the middle of a members' puzzle.
@@ -3307,37 +3275,32 @@ const PZ=Object.assign(Object.create(M1),{
     },3000);
   }
 });
-const PUZZLE_ALL=['win','mate2','fork'].map(k=>Object.assign(Object.create(PZ),
-  {kind:k,id:'adv_'+k,KEY:'caturcilik_adv_'+k+'_v1',icon:PUZZLE_TEXT[k].icon,puzzles:PUZZLES_ADV[k]}));
+// Six modules, like the Intermediate ones: every topic is cut in two, the easier half and the harder half.
+const PUZZLE_ALL=[
+  {id:'adv_win',   kind:'win',  level:0,icon:'White_Rook',  free:50},
+  {id:'adv_mate2', kind:'mate2',level:0,icon:'White_Queen', free:50},
+  {id:'adv_fork',  kind:'fork', level:0,icon:'White_knight',free:0},
+  {id:'adv_win2',  kind:'win',  level:2,icon:'White_Bishop',free:0},
+  {id:'adv_mate22',kind:'mate2',level:2,icon:'White_King',  free:0},
+  {id:'adv_fork2', kind:'fork', level:2,icon:'White_Pawn',  free:0}
+].map(m=>{
+  const all=PUZZLES_ADV[m.kind],half=Math.ceil(all.length/2);
+  return Object.assign(Object.create(PZ),m,{KEY:'caturcilik_'+m.id+'_v1',puzzles:m.level?all.slice(half):all.slice(0,half)});
+});
 
-// A small picture of a board: only the pieces are images, the squares are the background.
-function miniBoard(fen){
-  return '<span class="pz-mini">'+Chess1.parse(fen).map((p,i)=>p===''?'':
-    '<img src="'+ASSETS[PIECE_ASSET[p]]+'" alt="" style="left:'+(i&7)*12.5+'%;top:'+(i>>3)*12.5+'%">').join('')+'</span>';
-}
 function buildPuzzleCards(){
-  const wrap=document.getElementById('puzzle-cards-grid'),bm=LANG==='BM';
-  wrap.innerHTML='';
-  let no=0;
+  const grid=document.getElementById('puzzle-cards-grid'),bm=LANG==='BM';
+  grid.innerHTML='';
   PUZZLE_ALL.forEach(m=>{
-    // The module being played keeps its own state; only read its saved progress.
-    if(S.mode!==m.id)m.load();
-    const head=document.createElement('div'),grid=document.createElement('div');
-    head.className='pz-head';
-    head.innerHTML='<img src="'+ASSETS[m.icon]+'" alt=""><div>'+m.text('title')+' <span>'+m.puzzles.length+(bm?' puzzle':' puzzles')+'</span></div>';
-    grid.className='pz-boxes';
-    for(let n=0;n<m.boxes();n++){
-      const[a,b]=m.boxRange(n),locked=m.locked100(a),box=document.createElement('button');
-      let done=0;for(let i=a;i<b;i++)if(m.done.has(i))done++;
-      const title=(bm?'Kotak ':'Box ')+(++no);
-      const note=locked?(bm?'🔒 Ahli':'🔒 Members'):done===b-a?(bm?'✓ Selesai':'✓ Done'):done?done+' / '+(b-a):(b-a)+(bm?' puzzle':' puzzles');
-      box.type='button';box.className='pz-box'+(locked?' locked':'')+(done===b-a?' done':'');
-      box.setAttribute('aria-label',m.text('title')+', '+title+', '+note.replace(/[🔒✓] ?/gu,''));
-      box.innerHTML=miniBoard(m.puzzles[a][0])+'<b>'+title+'</b><small>'+note+'</small>';
-      box.addEventListener('click',()=>m.startBox(n));
-      grid.appendChild(box);
-    }
-    wrap.append(head,grid);
+    const card=document.createElement('div'),free=m.free,all=m.puzzles.length;
+    const tag=Auth.user?all+(bm?' puzzle':' puzzles'):free?(bm?free+' percuma':free+' free'):(bm?'🔒 Ahli sahaja':'🔒 Members');
+    card.className='hb-card';
+    card.addEventListener('click',()=>m.start());
+    card.innerHTML='<div class="hb-card-icon"><img src="'+ASSETS[m.icon]+'" alt=""></div>'
+      +'<div class="hb-card-title">'+m.text('title')+'</div>'
+      +'<div class="hb-card-desc">'+m.text('desc').replace('\n','<br>')+'</div>'
+      +'<div class="hb-card-tag'+(!Auth.user&&!free?' locked':'')+'">'+tag+'</div>';
+    grid.appendChild(card);
   });
 }
 
@@ -3469,7 +3432,6 @@ const G={
     buildHomeCards();buildAdvancedCards();buildPuzzleCards();updateBadge();
     document.getElementById('home-area').classList.add('active');
     document.getElementById('game-area').classList.remove('active');
-    if(PZ.homeScroll){document.getElementById('home-area').scrollTop=PZ.homeScroll;PZ.homeScroll=0;} // back to the same box
     syncTopnavBrand();
     document.getElementById('hero-title').textContent="Let's play chess";
       document.getElementById('hero-title').textContent=tr('heroHomeTitle');
