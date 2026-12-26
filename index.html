@@ -171,12 +171,12 @@ body:has(#game-area.active) #hero-count{display:none}
 }
 .hud-pill.clickable{cursor:pointer}
 .hud-pill.active-game{background:rgba(255,255,255,.28)}
-#btn-dashboard-top{
+#btn-dashboard-top,#btn-leaderboard-top{
   background:#f0a500;color:#fff;border:none;border-radius:4px;
   padding:7px 18px;font-family:'Fredoka One',cursive;font-size:.9rem;
   cursor:pointer;transition:all .18s;box-shadow:0 2px 8px rgba(0,0,0,.2);
 }
-#btn-dashboard-top:hover{background:#e09500;transform:translateY(-1px)}
+#btn-dashboard-top:hover,#btn-leaderboard-top:hover{background:#e09500;transform:translateY(-1px)}
 
 /* ── RESULT BANNER ── */
 /* Super Rook talks to the player here, above the board. #feedback always keeps its space and
@@ -450,6 +450,22 @@ body:has(#game-area.active) #hero-count{display:none}
   #db-mshow{grid-area:2/1}#db-prog{grid-area:3/1}#db-milestones-title{grid-area:4/1}#db-milestones{grid-area:5/1;align-self:start;margin-bottom:0}
   #db-pieces-title{grid-area:2/2}#db-pieces{grid-area:2/2/6/3;margin-top:22px;align-self:start}
 }
+/* Leaderboard */
+/* Phones: the pills on one row, the two buttons side by side under them */
+@media (max-width:560px){#hero{padding-left:12px;padding-right:12px}#hero-hud{gap:8px}#btn-leaderboard-top{order:1}#btn-dashboard-top{order:2}#btn-leaderboard-top,#btn-dashboard-top{padding:8px 11px;font-size:.84rem;white-space:nowrap}}
+@media (max-width:699px){body:has(#game-area.active) #btn-leaderboard-top{display:none}}
+.lb-list{list-style:none;display:grid;gap:6px;margin:0;padding:0}
+.lb-list li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:44px;padding:4px 14px 4px 6px;border-radius:10px;background:#f7f9fc;font-size:1rem;font-weight:800;color:#333}
+.lb-list li>span:first-child{text-align:center;font-weight:900;color:#5e6b78}
+.lb-list li>span:first-child.m{font-size:1.5rem;line-height:1}
+.lb-list li>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-list li>span:last-child{font-weight:900;color:#7a5200;white-space:nowrap}
+.lb-list li.me{background:#e3f1fa;box-shadow:inset 0 0 0 2px #2b9fd8}
+.lb-list li.gap{margin-top:10px}
+.lb-note{padding:22px 8px;text-align:center;font-size:1rem;font-weight:700;color:#555;line-height:1.45;text-wrap:balance}
+.lb-note button{display:block;min-height:44px;margin:14px auto 0;padding:0 24px;border:0;border-radius:22px;background:#2b9fd8;color:#fff;font-family:'Nunito','Segoe UI',sans-serif;font-weight:800;font-size:1rem;cursor:pointer}
+#sc-lbjoin a{background:#f0a500;color:#3d2a00}
+#sc-lbjoin p{font-size:.95rem;font-weight:700;color:#555;line-height:1.45;margin:-8px 0 18px;text-wrap:balance}
 /* Computers and tablets, while playing: the header is one slim row and the hint buttons sit beside
    the board, so the board gets the height */
 @media (min-width:700px){
@@ -468,6 +484,7 @@ body:has(#game-area.active) #hero-count{display:none}
   body:has(#game-area.active) #hero-hud{gap:6px;margin-left:4px}
   body:has(#game-area.active) .hud-pill{padding:4px 8px;font-size:.74rem}
   body:has(#game-area.active) #btn-dashboard-top{padding:7px 12px;font-size:.84rem}
+  body:has(#game-area.active) #btn-leaderboard-top{display:none}
 }
 /* Room beside the board: put the hint buttons there */
 @media (min-width:700px) and (min-aspect-ratio:5/4){
@@ -535,6 +552,7 @@ body:has(#game-area.active) #hero-count{display:none}
   <div id="hero-count"></div>
   <div id="hero-sub">Learn every chess piece through fun puzzles.</div>
   <div id="hero-hud">
+    <button id="btn-leaderboard-top" type="button" onclick="LB.open()">&#128202; Leaderboard</button>
     <span class="hud-pill clickable" id="medal-display" onclick="showCurrentMedalMilestone()" title="View medal details">🥉 Beginner</span>
     <span class="hud-pill" id="stars-left">&#11088; 0 stars</span>
     <span class="hud-pill" id="lives-display">&#10084; 3</span>
@@ -595,6 +613,26 @@ body:has(#game-area.active) #hero-count{display:none}
     <div class="ask-actions">
       <button type="button" class="ask-main" id="btn-logout-no" onclick="closeLogout()">No</button>
       <button type="button" class="ask-plain" id="btn-logout-yes" onclick="closeLogout();Auth.logout()">Yes</button>
+    </div>
+  </div>
+</div>
+
+<!-- LEADERBOARD -->
+<div class="overlay" id="sc-leaderboard" role="dialog" aria-modal="true" aria-labelledby="lb-title">
+  <div class="panel pdash" style="display:block">
+    <div class="dbhdr"><h2 id="lb-title"></h2><button class="dbx" type="button" id="lb-close" onclick="hide('sc-leaderboard')">&#10005;</button></div>
+    <div id="lb-body" aria-live="polite"></div>
+  </div>
+</div>
+<div class="overlay" id="sc-lbjoin" role="dialog" aria-modal="true" aria-labelledby="lbj-title">
+  <div class="panel panel-ask">
+    <button type="button" class="login-close" onclick="hide('sc-lbjoin')" aria-label="Close">✕</button>
+    <img src="img/SuperRook.png" alt="">
+    <h2 id="lbj-title"></h2>
+    <p id="lbj-text"></p>
+    <div class="ask-actions">
+      <button type="button" class="ask-plain" id="lbj-login" onclick="hide('sc-lbjoin');LB.after=true;askLogin()"></button>
+      <a id="lbj-signup" href="/subs/"></a>
     </div>
   </div>
 </div>
@@ -708,7 +746,7 @@ const Auth={
     }
   },
   writeCache(user){
-    const session={username:user.username,expiresAt:Date.now()+AUTH_DURATION_MS};
+    const session={username:user.username,token:user.token||'',expiresAt:Date.now()+AUTH_DURATION_MS};
     localStorage.setItem(AUTH_KEY,JSON.stringify(session));
     this.user=session;
     this.scheduleExpiry(session.expiresAt);
@@ -765,7 +803,7 @@ const Auth={
     if(!success){
       throw new Error(rawMessage||'Invalid username or password.');
     }
-    const user={username:String(result?.username||result?.user||username).trim()||username};
+    const user={username:String(result?.username||result?.user||username).trim()||username,token:String(result?.token||'')};
     this.writeCache(user);
     return user;
   },
@@ -811,6 +849,7 @@ const Auth={
         form.reset();
         this.showAccount(true);
         closeLogin();
+        LB.onLogin();
       }catch(error){
         this.setStatus(error.message||tr('loginFailed'),false);
       }finally{
@@ -830,7 +869,7 @@ const I18N={
     score:'Score',starsLeft:'left',streakSuffix:'x streak',
     puzzle:'Puzzle',obstacle:'obstacle',obstacles:'obstacles',
     selectPiece:'Select a piece to start!',choosePiece:'Choose a piece card above to play!',
-    gotIt:'Got it!',beginnerModules:'Beginner Modules',advModules:'Intermediate Modules',puzzleModules:'Advanced Modules',expertModules:'Expert Modules',
+    gotIt:'Got it!',beginnerModules:'Beginner Modules',advModules:'Intermediate Modules',puzzleModules:'Advanced Modules',expertModules:'Expert Modules',leaderboard:'Leaderboard',
     myDashboard:'Achievements',piecesPlayed:'Stars by Module',medalMilestones:'Medal Milestones',
     goodTry:'Good try!',wellDone:'Well done!',perfect:'Perfect!',
     oops:'Oops! Don\'t give up!',
@@ -845,7 +884,7 @@ const I18N={
     score:'Skor',starsLeft:'baki',streakSuffix:'x berturut',
     puzzle:'Puzzles',obstacle:'halangan',obstacles:'halangan',
     selectPiece:'Pilih satu buah untuk mula!',choosePiece:'Pilih kad buah di atas untuk bermain!',
-    gotIt:'Faham!',beginnerModules:'Modul Permulaan',advModules:'Modul Pertengahan',puzzleModules:'Modul Lanjutan',expertModules:'Modul Pakar',
+    gotIt:'Faham!',beginnerModules:'Modul Permulaan',advModules:'Modul Pertengahan',puzzleModules:'Modul Lanjutan',expertModules:'Modul Pakar',leaderboard:'Papan Juara',
     myDashboard:'Pencapaian',piecesPlayed:'Bintang Setiap Modul',medalMilestones:'Pencapaian Pingat',
     goodTry:'Cuba lagi!',wellDone:'Syabas!',perfect:'Sempurna!',
     oops:'Alamak! Jangan putus asa!',
@@ -914,6 +953,7 @@ function applyLanguage(){
 
   const navHome=document.getElementById('btn-nav-home');
   const navDash=document.getElementById('btn-nav-dashboard');
+  document.getElementById('btn-leaderboard-top').textContent='\u{1F4CA} '+tr('leaderboard');
   const topDash=document.getElementById('btn-dashboard-top');
   const beginnerTitle=document.getElementById('beginner-modules-title');
   const advTitle=document.getElementById('advanced-modules-title');
@@ -1181,6 +1221,7 @@ const GP={
     if(!this.data.byPiece[pid])this.data.byPiece[pid]={puzzles:0,stars:0};
     this.data.byPiece[pid].puzzles++;this.data.byPiece[pid].stars+=stars;
     this.save();
+    LB.add(stars);
     checkMilestone(prevStars);
   },
   medal(){
@@ -1194,6 +1235,102 @@ const GP={
     if(has('silver',300)) return{lvl:2,name:'Silver', icon:'\uD83E\uDD48',color:'#C0C0C0',next:'Gold',  nextStars:500,  prog:to(500)};
     if(has('bronze',100)) return{lvl:1,name:'Bronze', icon:'\uD83E\uDD49',color:'#CD7F32',next:'Silver',nextStars:300,  prog:to(300)};
     return                      {lvl:0,name:'Beginner',icon:'\u2B50',      color:'#6C3FC5',next:'Bronze',nextStars:100,  prog:to(100)};
+  }
+};
+// ── Leaderboard ───────────────────────────────────────────────────────
+// Everyone's stars are kept with their login on the server. Each solved puzzle is added there, so the total
+// follows the child to any phone. Stars won before logging in wait on this device for the next login.
+const LB={
+  _k:'caturcilik_lb_v1',after:false,busy:false,_t:null,
+  read(){
+    let d=null;
+    try{d=JSON.parse(localStorage.getItem(this._k)||'null');}catch(e){}
+    // First time: the stars already on this device go to the first login.
+    return d||{'':{stars:(GP.data&&GP.data.totalStars)||0,puzzles:(GP.data&&GP.data.totalPuzzles)||0}};
+  },
+  write(d){try{localStorage.setItem(this._k,JSON.stringify(d));}catch(e){}},
+  who(){return Auth.user?String(Auth.user.username).toLowerCase():'';},
+  add(stars){
+    const had=(()=>{try{return !!localStorage.getItem(this._k);}catch(e){return true;}})(),d=this.read(),k=this.who();
+    // GP already includes this puzzle, so on the very first read it is counted.
+    if(had||k){const x=d[k]=d[k]||{stars:0,puzzles:0};x.stars+=stars;x.puzzles++;if(!had){d[''].stars-=stars;d[''].puzzles--;}}
+    this.write(d);
+    if(k){clearTimeout(this._t);this._t=setTimeout(()=>this.send(),3000);}
+  },
+  onLogin(){
+    const d=this.read(),k=this.who(),free=d[''],x=d[k]=d[k]||{stars:0,puzzles:0};
+    if(free){x.stars+=free.stars;x.puzzles+=free.puzzles;}
+    d['']={stars:0,puzzles:0};this.write(d);
+    this.send();
+    if(this.after){this.after=false;this.open();}
+  },
+  async call(action,extra){
+    const q=new URLSearchParams(Object.assign({action,token:Auth.user.token},extra));
+    const res=await fetch(AUTH_LOGIN_ENDPOINT+'?'+q,{cache:'no-store'});
+    return res.json();
+  },
+  // Sends waiting stars in batches. A batch keeps its number until the server confirms it, so nothing counts twice.
+  async send(){
+    if(this.busy||!Auth.user||!Auth.user.token)return;
+    this.busy=true;const k=this.who();
+    try{
+      for(let n=0;n<40;n++){
+        const d=this.read(),x=d[k];if(!x)break;
+        if(!x.out){
+          if(!x.stars)break;
+          const stars=Math.min(300,x.stars),puzzles=x.stars>300?Math.min(300,Math.floor(x.puzzles*stars/x.stars)):Math.min(300,x.puzzles);
+          x.out={batch:Date.now().toString(36)+Math.random().toString(36).slice(2,8),stars,puzzles};
+          x.stars-=stars;x.puzzles=x.stars?x.puzzles-puzzles:0;this.write(d);
+        }
+        const r=await this.call('addScore',x.out);
+        if(!r||!r.ok||this.who()!==k)break; // tried again after the next puzzle or login
+        const now=this.read();if(now[k])delete now[k].out;this.write(now);
+      }
+    }catch(e){}
+    this.busy=false;
+  },
+  async open(){
+    const bm=LANG==='BM',T=(e,m)=>bm?m:e,body=document.getElementById('lb-body');
+    SFX.card();
+    if(!Auth.user){
+      document.getElementById('lbj-title').textContent=T('Join the Leaderboard!','Sertai Papan Juara!');
+      document.getElementById('lbj-text').textContent=T('Sign up first to see the leaderboard and put your stars on it.','Daftar dahulu untuk lihat papan juara dan masukkan bintang kamu.');
+      document.getElementById('lbj-login').textContent=tr('login');
+      document.getElementById('lbj-signup').textContent=tr('signup');
+      show('sc-lbjoin');return;
+    }
+    document.getElementById('lb-title').textContent='📊 '+tr('leaderboard');
+    document.getElementById('lb-close').setAttribute('aria-label',T('Close','Tutup'));
+    const note=(text,label,fn)=>{
+      body.innerHTML='';const p=document.createElement('div');p.className='lb-note';p.textContent=text;
+      if(label){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;p.appendChild(b);}
+      body.appendChild(p);
+    };
+    const again=()=>{hide('sc-leaderboard');this.after=true;askLogin();};
+    show('sc-leaderboard');
+    if(!Auth.user.token){note(T('Please log in again to see the leaderboard.','Sila log masuk semula untuk lihat papan juara.'),tr('login'),again);return;}
+    note(T('Loading the stars...','Memuatkan bintang...'));
+    try{
+      await this.send();
+      const r=await this.call('leaderboard');
+      if(!r.ok&&r.error==='invalid token'){note(T('Please log in again to see the leaderboard.','Sila log masuk semula untuk lihat papan juara.'),tr('login'),again);return;}
+      if(!r.ok)throw new Error(r.error);
+      if(!r.top.length){note(T('Nobody is here yet. Solve a puzzle to be the first!','Belum ada sesiapa. Selesaikan puzzle untuk jadi yang pertama!'));return;}
+      const ol=document.createElement('ol');ol.className='lb-list';
+      const row=(x,gap)=>{
+        const li=document.createElement('li'),n=document.createElement('span'),b=document.createElement('b'),st=document.createElement('span');
+        const medal={1:'🥇',2:'🥈',3:'🥉'}[x.place];
+        n.textContent=medal||x.place;if(medal){n.className='m';n.setAttribute('aria-label',x.place);}
+        b.textContent=x.name+(x.me?T(' (you)',' (kamu)'):'');st.textContent='⭐ '+Number(x.stars).toLocaleString('en');
+        li.className=(x.me?'me':'')+(gap?' gap':'');li.append(n,b,st);ol.appendChild(li);
+      };
+      r.top.forEach(x=>row(x));
+      if(r.me&&!r.top.some(x=>x.me))row(r.me,true);
+      body.innerHTML='';body.appendChild(ol);
+      if(!r.me){const p=document.createElement('div');p.className='lb-note';p.textContent=T('Solve a puzzle to join the list!','Selesaikan puzzle untuk masuk senarai!');body.appendChild(p);}
+    }catch(e){
+      note(T('The leaderboard is not available right now.','Papan juara tidak dapat dibuka sekarang.'),T('Try again','Cuba lagi'),()=>this.open());
+    }
   }
 };
 GP.load();

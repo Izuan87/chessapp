@@ -55,6 +55,7 @@ Use rounded corners, soft shadows, and clear spacing rhythm. Keep UI touch-frien
 - Modules: sections of six cards, three across: a mixed module, then one for each piece. Intermediate is Mate in 1, Advanced is Mate in 2, Expert is Mate in 3.
 - Every Intermediate, Advanced and Expert card shows its count, such as 8 / 60.
 - Locked sections (off for now, LOCK_SECTIONS in index.html): Advanced opens when all of Intermediate is solved, Expert when all of Advanced is solved. Show one progress bar above the cards; tapping a locked card says what to finish first.
+- Leaderboard: gold button like Achievements, before the medal pill (on phones, beside Achievements). Ranked by stars. Visitors are asked to sign up; logged-in players see the top 20 and their own place. Never show an email address or phone number.
 - Board cells:
 - Distinct selected, highlight, and reachable-star states.
 - Feedback banners/modals:
