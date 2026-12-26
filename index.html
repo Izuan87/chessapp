@@ -3281,7 +3281,8 @@ const PLAN_MODULES=n=>[null].concat(MATE1_PIECES).map(p=>{
 });
 const PUZZLE_SECTIONS=[['puzzle-cards-grid',PLAN_MODULES(2)],['expert-cards-grid',PLAN_MODULES(3)]];
 const PUZZLE_ALL=PUZZLE_SECTIONS.flatMap(x=>x[1]);
-// Each section opens when every puzzle in the section before it is solved: Intermediate, then Advanced, then Expert.
+// Off: every section is open. On: each section opens when every puzzle in the section before it is solved: Intermediate, then Advanced, then Expert.
+const LOCK_SECTIONS=false;
 const SECTION_NAME=['advModules','puzzleModules','expertModules'];
 const SECTIONS=[MATE1_ALL,PUZZLE_SECTIONS[0][1],PUZZLE_SECTIONS[1][1]];
 function solvedIn(m){
@@ -3291,7 +3292,7 @@ function sectionProgress(n){
   return SECTIONS[n].reduce((t,m)=>({done:t.done+solvedIn(m),all:t.all+m.puzzles.length}),{done:0,all:0});
 }
 function sectionOpen(n){
-  if(n===0)return true;
+  if(!LOCK_SECTIONS||n===0)return true;
   const x=sectionProgress(n-1);
   return x.done>=x.all&&sectionOpen(n-1);
 }
@@ -3320,7 +3321,7 @@ function buildPuzzleCards(){
     grid.innerHTML='';
     modules.forEach(m=>{
       const card=document.createElement('div'),done=solvedIn(m),all=m.puzzles.length;
-      const tag=!open?(bm?'🔒 Kunci':'🔒 Locked'):done>=all?(bm?'✓ Selesai':'✓ Done'):done?done+' / '+all:all+(bm?' puzzle':' puzzles');
+      const tag=!open?(bm?'🔒 Kunci':'🔒 Locked'):done>=all?(bm?'✓ Selesai':'✓ Done'):done+' / '+all;
       card.className='hb-card'+(open?'':' shut');
       card.addEventListener('click',()=>m.start());
       card.innerHTML='<div class="hb-card-icon"><img src="'+ASSETS[m.icon]+'" alt=""></div>'
