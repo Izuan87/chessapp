@@ -172,7 +172,7 @@ body:has(#game-area.active) #hero-count{display:none}
 .hud-pill.clickable{cursor:pointer}
 .hud-pill.active-game{background:rgba(255,255,255,.28)}
 #btn-dashboard-top,#btn-leaderboard-top{
-  background:#f0a500;color:#fff;border:none;border-radius:4px;
+  background:#f0a500;color:#000;border:none;border-radius:4px;
   padding:7px 18px;font-family:'Fredoka One',cursive;font-size:.9rem;
   cursor:pointer;transition:all .18s;box-shadow:0 2px 8px rgba(0,0,0,.2);
 }
@@ -552,13 +552,13 @@ body:has(#game-area.active) #hero-count{display:none}
   <div id="hero-count"></div>
   <div id="hero-sub">Learn every chess piece through fun puzzles.</div>
   <div id="hero-hud">
-    <button id="btn-leaderboard-top" type="button" onclick="LB.open()">&#128202; Leaderboard</button>
+    <button id="btn-leaderboard-top" type="button" onclick="LB.open()">&#127942; Leaderboard</button>
     <span class="hud-pill clickable" id="medal-display" onclick="showCurrentMedalMilestone()" title="View medal details">🥉 Beginner</span>
     <span class="hud-pill" id="stars-left">&#11088; 0 stars</span>
     <span class="hud-pill" id="lives-display">&#10084; 3</span>
     <span class="hud-pill" id="streak-display" style="display:none"></span>
     <span class="hud-pill" id="score-display" style="display:none">Score: 0</span>
-    <button id="btn-dashboard-top" onclick="openDashboard()">&#127942; Achievements</button>
+    <button id="btn-dashboard-top" onclick="openDashboard()">&#128202; Achievements</button>
   </div>
 </div>
 
@@ -678,7 +678,7 @@ body:has(#game-area.active) #hero-count{display:none}
 <!-- DASHBOARD -->
 <div class="overlay" id="sc-dashboard">
   <div class="panel pdash">
-    <div class="dbhdr"><h2 id="dashboard-title">&#127942; Achievements</h2><button class="dbx" type="button" aria-label="Close" onclick="hide('sc-dashboard')">&#10005;</button></div>
+    <div class="dbhdr"><h2 id="dashboard-title">&#128202; Achievements</h2><button class="dbx" type="button" aria-label="Close" onclick="hide('sc-dashboard')">&#10005;</button></div>
     <div id="db-mshow" class="mshow"></div>
     <div id="db-prog" class="pgwrap"></div>
     <div class="srow" id="db-stats"></div>
@@ -953,7 +953,7 @@ function applyLanguage(){
 
   const navHome=document.getElementById('btn-nav-home');
   const navDash=document.getElementById('btn-nav-dashboard');
-  document.getElementById('btn-leaderboard-top').textContent='\u{1F4CA} '+tr('leaderboard');
+  document.getElementById('btn-leaderboard-top').textContent='\u{1F3C6} '+tr('leaderboard');
   const topDash=document.getElementById('btn-dashboard-top');
   const beginnerTitle=document.getElementById('beginner-modules-title');
   const advTitle=document.getElementById('advanced-modules-title');
@@ -975,12 +975,12 @@ function applyLanguage(){
   const navLang=document.getElementById('btn-lang');
   if(navLang){navLang.setAttribute('aria-label',tr('navLang'));navLang.setAttribute('data-tip',tr('navLang'));}
   if(navDash)navDash.textContent=tr('navDashboard');
-  if(topDash)topDash.innerHTML='&#127942; '+tr('topDashboard');
+  if(topDash)topDash.innerHTML='&#128202; '+tr('topDashboard');
   if(beginnerTitle)beginnerTitle.textContent=tr('beginnerModules');
   if(advTitle)advTitle.textContent=tr('advModules');
   document.getElementById('puzzle-modules-title').textContent=tr('puzzleModules');
   document.getElementById('expert-modules-title').textContent=tr('expertModules');
-  if(dashTitle)dashTitle.innerHTML='&#127942; '+tr('myDashboard');
+  if(dashTitle)dashTitle.innerHTML='&#128202; '+tr('myDashboard');
   if(piecesTitle)piecesTitle.textContent=tr('piecesPlayed');
   if(milestonesTitle)milestonesTitle.textContent=tr('medalMilestones');
   if(gotItBtn)gotItBtn.innerHTML=tr('gotIt')+' &#128077;';
@@ -1299,7 +1299,7 @@ const LB={
       document.getElementById('lbj-signup').textContent=tr('signup');
       show('sc-lbjoin');return;
     }
-    document.getElementById('lb-title').textContent='📊 '+tr('leaderboard');
+    document.getElementById('lb-title').textContent='🏆 '+tr('leaderboard');
     document.getElementById('lb-close').setAttribute('aria-label',T('Close','Tutup'));
     const note=(text,label,fn)=>{
       body.innerHTML='';const p=document.createElement('div');p.className='lb-note';p.textContent=text;
